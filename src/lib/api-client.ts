@@ -1,7 +1,9 @@
 import { getApiAuthSession } from "@/lib/api-auth";
 
-const configuredApiBaseUrl = import.meta.env["VITE_API_BASE_URL"]?.replace(/\/+$/, "");
-const apiBaseUrl = configuredApiBaseUrl || (import.meta.env.DEV ? "" : undefined);
+const configuredApiBaseUrl = import.meta.env["VITE_API_BASE_URL"];
+const apiBaseUrl = configuredApiBaseUrl !== undefined
+  ? configuredApiBaseUrl.replace(/\/+$/, "")
+  : import.meta.env.DEV ? "" : undefined;
 
 export class ApiError extends Error {
   constructor(

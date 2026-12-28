@@ -2,23 +2,24 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PortalFrame, Panel, Notice } from "@/components/marketplace/portal-ui";
 import { usePortalRole } from "@/components/marketplace/use-portal-role";
+import { apiRequest } from "@/lib/api-client";
+import { getApiAuthSession } from "@/lib/api-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { LoginPortal } from "@/components/marketplace/login-portal";
 
 export const Route = createFileRoute("/admin/")({ component: AdminRouteEntry });
+type DashboardMetric = { value: number | string };
 type Stats = {
-  revenue?: number;
-  customers?: number;
-  vendors?: number;
-  products?: number;
-  orders?: number;
-  pending_vendors?: number;
-  pending_products?: number;
-  pending_refunds?: number;
-  commission?: number;
-  daily?: { day: string; revenue: number; orders: number }[];
-  by_status?: Record<string, number>;
+  kpis: Record<string, DashboardMetric>;
+  sales_chart: { date: string; sales: number | string; orders: number }[];
+  order_status: Record<string, number>;
+  attention: {
+    pending_orders: number;
+    pending_vendor_applications: number;
+    pending_product_reviews: number;
+  };
 };
+type DashboardResponse = { data: Stats };
 const inr = (n: number) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -32,6 +33,14 @@ function AdminRouteEntry() {
   useEffect(() => {
     let active = true;
     void (async () => {
+      const apiRole = getApiAuthSession()?.user.role;
+      if (apiRole === "super_admin" || apiRole === "admin") {
+        if (active) {
+          setIsAdmin(true);
+          setChecking(false);
+        }
+        return;
+      }
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -67,20 +76,26 @@ function AdminHome() {
   const [error, setError] = useState("");
   useEffect(() => {
     if (!auth.allowed) return;
+    if (getApiAuthSession()) {
+      void apiRequest<DashboardResponse>("/api/v1/admin/dashboard")
+        .then((response) => setStats(response.data))
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load admin overview."));
+      return;
+    }
     void supabase.rpc("admin_stats").then(({ data, error: e }) => {
       if (e) setError(e.message);
-      else setStats(data as Stats);
+      else setStats(data as unknown as Stats);
     });
   }, [auth.allowed]);
   if (!auth.ready || !auth.allowed)
     return <main className="p-10 text-sm text-slate-500">Loading admin access…</main>;
   const cards = [
-    ["Gross revenue", inr(stats?.revenue || 0)],
-    ["Orders", stats?.orders ?? "—"],
-    ["Customers", stats?.customers ?? "—"],
-    ["Active vendors", stats?.vendors ?? "—"],
-    ["Products", stats?.products ?? "—"],
-    ["Vendor commission", inr(stats?.commission || 0)],
+    ["Sales", inr(Number(stats?.kpis.sales?.value || 0))],
+    ["Orders", stats?.kpis.orders?.value ?? "—"],
+    ["Average order value", inr(Number(stats?.kpis.average_order_value?.value || 0))],
+    ["Items sold", stats?.kpis.items_sold?.value ?? "—"],
+    ["New customers", stats?.kpis.new_customers?.value ?? "—"],
+    ["New vendors", stats?.kpis.new_vendors?.value ?? "—"],
   ];
   return (
     <PortalFrame
@@ -103,15 +118,15 @@ function AdminHome() {
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Panel title="Sales overview · last 30 days">
-          {stats?.daily?.length ? (
+          {stats?.sales_chart?.length ? (
             <div className="flex h-44 items-end gap-1 border-b border-l border-slate-200 px-2 pb-2 pt-4">
-              {stats.daily.map((day) => {
-                const max = Math.max(...stats.daily!.map((item) => Number(item.revenue)), 1);
-                const height = Math.max(3, (Number(day.revenue) / max) * 100);
+              {stats.sales_chart.map((day) => {
+                const max = Math.max(...stats.sales_chart.map((item) => Number(item.sales)), 1);
+                const height = Math.max(3, (Number(day.sales) / max) * 100);
                 return (
                   <div
-                    key={day.day}
-                    title={`${day.day}: ${inr(Number(day.revenue))}, ${day.orders} orders`}
+                    key={day.date}
+                    title={`${day.date}: ${inr(Number(day.sales))}, ${day.orders} orders`}
                     className="min-w-0 flex-1 rounded-t-sm bg-[#2d6ab0] transition-opacity hover:opacity-70"
                     style={{ height: `${height}%` }}
                   />
@@ -130,9 +145,9 @@ function AdminHome() {
         </Panel>
         <Panel title="Orders by status">
           <div className="space-y-3">
-            {Object.entries(stats?.by_status || {}).length ? (
-              Object.entries(stats?.by_status || {}).map(([status, value]) => {
-                const total = Math.max(stats?.orders || 0, 1);
+            {Object.entries(stats?.order_status || {}).length ? (
+              Object.entries(stats?.order_status || {}).map(([status, value]) => {
+                const total = Math.max(Number(stats?.kpis.orders?.value || 0), 1);
                 const percent = Math.round((Number(value) / total) * 100);
                 return (
                   <div key={status}>
@@ -164,15 +179,15 @@ function AdminHome() {
           <div className="divide-y divide-slate-100 text-sm">
             <a href="/admin/vendors" className="flex justify-between py-3">
               <span>Vendor applications</span>
-              <strong>{stats?.pending_vendors ?? "—"}</strong>
+              <strong>{stats?.attention.pending_vendor_applications ?? "—"}</strong>
             </a>
             <a href="/admin/products" className="flex justify-between py-3">
               <span>Product approvals</span>
-              <strong>{stats?.pending_products ?? "—"}</strong>
+              <strong>{stats?.attention.pending_product_reviews ?? "—"}</strong>
             </a>
             <a href="/admin/orders" className="flex justify-between py-3">
-              <span>Refund requests</span>
-              <strong>{stats?.pending_refunds ?? "—"}</strong>
+              <span>Pending orders</span>
+              <strong>{stats?.attention.pending_orders ?? "—"}</strong>
             </a>
           </div>
         </Panel>

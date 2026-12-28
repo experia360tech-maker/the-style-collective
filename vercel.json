@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://style-collective-api.onrender.com/api/:path*"
+    }
+  ]
+}

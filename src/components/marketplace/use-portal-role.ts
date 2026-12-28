@@ -9,14 +9,17 @@ export function usePortalRole(role: "admin" | "vendor" | "customer") {
   useEffect(() => {
     let active = true;
     void (async () => {
-      if (role === "customer") {
-        const session = getApiAuthSession();
-        if (session?.user.role === "customer") {
-          setUserId(String(session.user.id));
-          setAllowed(true);
-          setReady(true);
-          return;
-        }
+      const apiSession = getApiAuthSession();
+      const apiRoleMatches = role === "customer"
+        ? apiSession?.user.role === "customer"
+        : role === "admin"
+          ? apiSession?.user.role === "super_admin" || apiSession?.user.role === "admin"
+          : apiSession?.user.role === "vendor";
+      if (apiSession && apiRoleMatches) {
+        setUserId(String(apiSession.user.id));
+        setAllowed(true);
+        setReady(true);
+        return;
       }
       const {
         data: { user },

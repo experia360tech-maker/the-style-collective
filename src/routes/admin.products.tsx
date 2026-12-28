@@ -2,20 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { PortalFrame, Panel, Notice, primaryButton } from "@/components/marketplace/portal-ui";
 import { usePortalRole } from "@/components/marketplace/use-portal-role";
-import { supabase } from "@/integrations/supabase/client";
+import { apiRequest } from "@/lib/api-client";
 
 export const Route = createFileRoute("/admin/products")({ component: ProductReview });
 type Product = {
-  id: string;
+  id: string | number;
   name: string;
-  price: number;
-  sale_price: number | null;
+  price: number | string;
+  compare_at_price: number | string | null;
   status: string;
   description: string | null;
   created_at: string;
-  vendor_id: string;
-  vendors: { business_name: string } | null;
+  vendor?: { business_name: string | null } | null;
 };
+type ProductListResponse = { data: Product[] };
 function ProductReview() {
   const auth = usePortalRole("admin");
   const [rows, setRows] = useState<Product[]>([]);
@@ -24,25 +24,41 @@ function ProductReview() {
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     setLoading(true);
-    let query = supabase
-      .from("products")
-      .select(
-        "id,name,price,sale_price,status,description,created_at,vendor_id,vendors(business_name)",
-      )
-      .order("created_at", { ascending: false });
-    if (filter !== "all") query = query.eq("status", filter as "pending");
-    const { data, error: e } = await query;
-    if (e) setError(e.message);
-    else setRows((data || []) as unknown as Product[]);
-    setLoading(false);
+    setError("");
+    try {
+      const params = new URLSearchParams({ per_page: "100" });
+      if (filter !== "all") params.set("status", filter === "approved" ? "active" : filter);
+      const response = await apiRequest<ProductListResponse>(`/api/v1/admin/products?${params}`);
+      setRows(response.data.map((product) => ({
+        ...product,
+        status: product.status === "active" ? "approved" : product.status,
+      })));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load submitted products.");
+    } finally {
+      setLoading(false);
+    }
   }, [filter]);
   useEffect(() => {
     if (auth.allowed) void load();
   }, [auth.allowed, load]);
-  async function update(id: string, status: "approved" | "rejected" | "pending") {
-    const { error: e } = await supabase.from("products").update({ status }).eq("id", id);
-    if (e) setError(e.message);
-    else await load();
+  async function update(id: string | number, status: "approved" | "rejected") {
+    setError("");
+    try {
+      if (status === "approved") {
+        await apiRequest(`/api/v1/admin/products/${id}/approve`, { method: "PATCH" });
+      } else {
+        const reason = window.prompt("Reason for rejecting this product:")?.trim();
+        if (!reason) return;
+        await apiRequest(`/api/v1/admin/products/${id}/reject`, {
+          method: "PATCH",
+          body: JSON.stringify({ reason }),
+        });
+      }
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update this product.");
+    }
   }
   if (!auth.ready || !auth.allowed)
     return <main className="p-10 text-sm text-slate-500">Loading access…</main>;
@@ -97,8 +113,8 @@ function ProductReview() {
                         {p.description}
                       </p>
                     </td>
-                    <td>{p.vendors?.business_name || "Vendor"}</td>
-                    <td>₹{Number(p.sale_price || p.price).toLocaleString("en-IN")}</td>
+                    <td>{p.vendor?.business_name || "Vendor"}</td>
+                    <td>₹{Number(p.price).toLocaleString("en-IN")}</td>
                     <td className="capitalize">{p.status}</td>
                     <td>
                       <div className="flex justify-end gap-2">

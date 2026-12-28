@@ -111,13 +111,16 @@ export function LoginPortal({ role }: { role: PortalRole }) {
         return;
       }
 
-      if (role === "customer") {
+      if (role === "customer" || role === "admin") {
         const session = await apiRequest<ApiAuthSession>("/api/v1/auth/login", {
           method: "POST",
-          body: JSON.stringify({ email, password, panel: "website" }),
+          body: JSON.stringify({ email, password, panel: role === "admin" ? "admin" : "website" }),
         });
-        if (session.user.role !== "customer") {
-          throw new Error("This account does not have customer access.");
+        const allowedRole = role === "admin"
+          ? session.user.role === "super_admin" || session.user.role === "admin"
+          : session.user.role === "customer";
+        if (!allowedRole) {
+          throw new Error(`This account does not have ${role} access.`);
         }
         setApiAuthSession(session);
         window.location.assign(info.destination);
