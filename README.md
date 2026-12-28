@@ -15,6 +15,7 @@ DESIGN INSPIRATION:
 Create a visually stunning, premium fashion shopping experience inspired by Myntra, AJIO, Zara, H&M, and Nykaa Fashion.
 
 TECHNOLOGY:
+
 - Frontend: React + TypeScript
 - Styling: Tailwind CSS
 - UI Components: shadcn/ui
@@ -29,6 +30,7 @@ IMPORTANT:
 Build functional features, not just static UI designs. All buttons, forms, filters, dashboards, and navigation must work.
 
 DESIGN SYSTEM:
+
 - Premium, elegant, modern fashion aesthetic.
 - White and warm ivory backgrounds.
 - Black typography with subtle beige accents.
@@ -44,6 +46,7 @@ DESIGN SYSTEM:
 CUSTOMER FEATURES:
 
 1. Homepage:
+
 - Premium hero banner with fashion campaign imagery.
 - Men, Women, Kids, Accessories and Footwear categories.
 - Trending products.
@@ -59,6 +62,7 @@ CUSTOMER FEATURES:
 - Instagram-style fashion gallery.
 
 2. Authentication:
+
 - Customer registration.
 - Login and logout.
 - Email verification.
@@ -67,6 +71,7 @@ CUSTOMER FEATURES:
 - Customer profile management.
 
 3. Product Listing:
+
 - Product categories and subcategories.
 - Brand filters.
 - Price range filter.
@@ -79,6 +84,7 @@ CUSTOMER FEATURES:
 - Pagination or load more.
 
 4. Product Details:
+
 - Multiple product images.
 - Image zoom.
 - Product videos.
@@ -97,6 +103,7 @@ CUSTOMER FEATURES:
 - Buy now.
 
 5. Shopping Cart:
+
 - Add and remove products.
 - Update quantities.
 - Change sizes and colors.
@@ -105,6 +112,7 @@ CUSTOMER FEATURES:
 - Cart persistence.
 
 6. Checkout:
+
 - Customer address management.
 - Add new delivery address.
 - Shipping method.
@@ -114,6 +122,7 @@ CUSTOMER FEATURES:
 - Order confirmation.
 
 7. Payment:
+
 - Razorpay integration for Indian payments.
 - UPI, cards, net banking and supported wallets.
 - Cash on Delivery.
@@ -121,6 +130,7 @@ CUSTOMER FEATURES:
 - Refund management.
 
 8. Customer Dashboard:
+
 - Profile management.
 - My orders.
 - Order tracking.
@@ -132,6 +142,7 @@ CUSTOMER FEATURES:
 - Notifications.
 
 9. Additional Features:
+
 - Global product search.
 - Search suggestions.
 - Recently viewed products.
@@ -148,6 +159,7 @@ MULTI-VENDOR FEATURES:
 Create a complete vendor registration and management system.
 
 Vendor registration form must include:
+
 - Owner full name.
 - Business name.
 - Email.
@@ -162,6 +174,7 @@ Vendor registration form must include:
 - Terms and conditions acceptance.
 
 Vendor approval workflow:
+
 - New vendors must have PENDING status.
 - Vendors cannot sell products until approved by admin.
 - Admin can approve, reject or request additional documents.
@@ -169,6 +182,7 @@ Vendor approval workflow:
 - Approved vendors can access their dashboard.
 
 Vendor dashboard:
+
 - Sales overview.
 - Total revenue.
 - Total orders.
@@ -193,6 +207,7 @@ Vendor dashboard:
 ADMIN DASHBOARD:
 
 Create a powerful admin dashboard with:
+
 - Total revenue.
 - Total customers.
 - Total vendors.
@@ -219,6 +234,7 @@ Create a powerful admin dashboard with:
 - Website settings.
 
 ADMIN PERMISSIONS:
+
 - Approve or reject vendors.
 - Suspend or activate vendors.
 - Approve or reject vendor products.
@@ -234,6 +250,7 @@ ADMIN PERMISSIONS:
 
 DATABASE:
 Create properly structured relational database tables for:
+
 - profiles
 - roles
 - vendors
@@ -261,6 +278,7 @@ Create properly structured relational database tables for:
 - banners
 
 SECURITY:
+
 - Implement role-based access control.
 - Use Supabase Row Level Security.
 - Customers can only access their own private data.

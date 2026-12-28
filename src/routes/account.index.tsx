@@ -45,6 +45,20 @@ type Address = {
   address_type: string;
   is_default: boolean;
 };
+type ApiAddress = {
+  id: number | string;
+  label: string | null;
+  full_name: string;
+  phone: string;
+  address_line1: string;
+  address_line2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+  is_default: boolean;
+};
+type ApiAddressList = { data: ApiAddress[] };
 type SavedStyle = {
   id: string;
   products: { id: string; name: string; product_images: { url: string }[] } | null;
@@ -102,16 +116,33 @@ function AccountHome() {
     setError("");
     if (getApiAuthSession()) {
       try {
-        const user = await apiRequest<ApiAuthUser>("/api/v1/auth/me");
+        const [user, addressResult] = await Promise.all([
+          apiRequest<ApiAuthUser>("/api/v1/auth/me"),
+          apiRequest<ApiAddressList>("/api/v1/addresses"),
+        ]);
         setProfile({
-          full_name:
-            user.full_name || [user.first_name, user.last_name].filter(Boolean).join(" "),
+          full_name: user.full_name || [user.first_name, user.last_name].filter(Boolean).join(" "),
           email: user.email,
           phone: user.phone || "",
           gender: user.gender || "",
           date_of_birth: user.date_of_birth || "",
           loyalty_points: 0,
         });
+        setAddresses(
+          addressResult.data.map((address) => ({
+            id: String(address.id),
+            full_name: address.full_name,
+            phone: address.phone,
+            line1: address.address_line1,
+            line2: address.address_line2,
+            landmark: address.landmark,
+            city: address.city,
+            state: address.state,
+            pincode: address.postal_code,
+            address_type: address.label || "home",
+            is_default: address.is_default,
+          })),
+        );
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Could not load your profile.");
       }
@@ -169,6 +200,30 @@ function AccountHome() {
     setBusy(true);
     setError("");
     setMessage("");
+    if (getApiAuthSession()) {
+      const parts = (profile.full_name || "").trim().split(/\s+/).filter(Boolean);
+      const firstName = parts.shift() || "";
+      const lastName = parts.join(" ") || getApiAuthSession()?.user.last_name || firstName;
+      try {
+        await apiRequest("/api/v1/profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            first_name: firstName,
+            last_name: lastName,
+            phone: profile.phone || null,
+            gender: profile.gender || null,
+            date_of_birth: profile.date_of_birth || null,
+          }),
+        });
+        setMessage("Your profile details are saved.");
+        await loadAccount();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not save your profile.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const { error: saveError } = await supabase
       .from("profiles")
       .update({
@@ -189,6 +244,34 @@ function AccountHome() {
     setError("");
     setMessage("");
     try {
+      if (getApiAuthSession()) {
+        const values = {
+          label: draft.address_type,
+          full_name: draft.full_name,
+          phone: draft.phone,
+          address_line1: draft.line1,
+          address_line2: draft.line2 || null,
+          landmark: draft.landmark || null,
+          city: draft.city,
+          state: draft.state,
+          postal_code: draft.pincode,
+          country: "IN",
+          is_default: draft.is_default || addresses.length === 0,
+        };
+        await apiRequest(
+          editingAddress ? `/api/v1/addresses/${editingAddress}` : "/api/v1/addresses",
+          {
+            method: editingAddress ? "PUT" : "POST",
+            body: JSON.stringify(values),
+          },
+        );
+        setMessage(editingAddress ? "Address updated." : "Address added.");
+        setDraft(blankAddress);
+        setEditingAddress(null);
+        setShowAddressForm(false);
+        await loadAccount();
+        return;
+      }
       if (draft.is_default || addresses.length === 0) {
         const { error: clearError } = await supabase
           .from("addresses")
@@ -228,6 +311,17 @@ function AccountHome() {
   async function setDefaultAddress(address: Address) {
     setBusy(true);
     setError("");
+    if (getApiAuthSession()) {
+      try {
+        await apiRequest(`/api/v1/addresses/${address.id}/default`, { method: "PATCH" });
+        await loadAccount();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not update the default address.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const { error: clearError } = await supabase
       .from("addresses")
       .update({ is_default: false })
@@ -248,6 +342,18 @@ function AccountHome() {
     if (!window.confirm("Remove this saved address?")) return;
     setBusy(true);
     setError("");
+    if (getApiAuthSession()) {
+      try {
+        await apiRequest(`/api/v1/addresses/${address.id}`, { method: "DELETE" });
+        setMessage("Address removed.");
+        await loadAccount();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not remove this address.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const { error: removeError } = await supabase.from("addresses").delete().eq("id", address.id);
     if (removeError) setError(removeError.message);
     else {

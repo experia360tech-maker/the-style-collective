@@ -85,7 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Saraworld — curated fashion for every style and occasion." },
       { name: "author", content: "Saraworld" },
       { property: "og:title", content: "Saraworld" },
-      { property: "og:description", content: "Premium fashion for every style and every occasion." },
+      {
+        property: "og:description",
+        content: "Premium fashion for every style and every occasion.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
