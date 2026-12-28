@@ -153,3 +153,144 @@
     color: var(--color-foreground);
   }
 }
+
+.storefront {
+  color: #071b3b;
+}
+.promo-bar {
+  display: flex;
+  min-height: 27px;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 42px);
+  background: #09264f;
+  color: white;
+  font-size: 10px;
+  font-weight: 500;
+}
+.promo-bar span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.promo-bar svg {
+  width: 13px;
+  height: 13px;
+}
+.promo-bar i {
+  height: 12px;
+  width: 1px;
+  background: rgb(255 255 255 / 35%);
+}
+.store-header {
+  color: #081a36;
+}
+.hero {
+  background: #b9d5f3;
+}
+.hero img {
+  object-position: center 34%;
+}
+.benefit-wrap > div > div {
+  color: #081d3e;
+}
+.benefit-wrap svg {
+  width: 27px;
+  height: 27px;
+  flex: none;
+}
+.storefront #categories button > div > div {
+  background: linear-gradient(0deg, rgb(4 18 41 / 65%), transparent 65%);
+}
+.product-grid article {
+  color: #111827;
+}
+.product-grid article > div:first-child {
+  background: #e9edf3;
+}
+.sort-pill {
+  border-radius: 999px;
+}
+.editorial img {
+  object-position: center 42%;
+}
+.storefront footer {
+  background: #09264f;
+}
+.storefront footer a:hover {
+  color: white;
+}
+.login-visual {
+  background-position: center;
+  background-size: cover;
+}
+.login-field {
+  display: block;
+  width: 100%;
+  height: 42px;
+  border: 1px solid #d7e0eb;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 12px;
+  color: #071b3b;
+  font-size: 12px;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.login-field:focus {
+  border-color: #4778b8;
+  box-shadow: 0 0 0 3px rgb(71 120 184 / 12%);
+}
+.login-field::placeholder {
+  color: #929bab;
+}
+
+@media (max-width: 700px) {
+  .promo-bar {
+    min-height: 30px;
+    font-size: 9px;
+  }
+  .promo-bar span:nth-of-type(2),
+  .promo-bar span:nth-of-type(3),
+  .promo-bar i {
+    display: none;
+  }
+  .hero > div:first-child {
+    height: 400px;
+  }
+  .hero img {
+    object-position: 62% center;
+  }
+  .hero > div:first-child > div:nth-child(2) {
+    background: linear-gradient(
+      90deg,
+      rgb(197 220 246 / 95%),
+      rgb(197 220 246 / 68%) 55%,
+      transparent
+    );
+  }
+  .benefit-wrap {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .benefit-wrap > div > div {
+    gap: 8px;
+    padding: 12px 6px;
+  }
+  .benefit-wrap svg {
+    width: 21px;
+    height: 21px;
+  }
+  .benefit-wrap p {
+    font-size: 9px;
+  }
+  .new-arrivals {
+    grid-template-columns: 1fr;
+  }
+  .new-arrivals > div:last-child img {
+    aspect-ratio: 1 / 1;
+  }
+}

@@ -5,6 +5,9 @@ import {
   Check,
   ChevronDown,
   Heart,
+  Gift,
+  RefreshCw,
+  UserRound,
   Menu,
   Minus,
   Plus,
@@ -12,7 +15,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
-  Sparkles,
   Star,
   Truck,
   X,
@@ -74,6 +76,11 @@ const categories = [
     name: "Jewellery",
     image:
       "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=800&q=85",
+  },
+  {
+    name: "Accessories",
+    image:
+      "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=85",
   },
 ];
 
@@ -190,6 +197,21 @@ const products: Product[] = [
     image:
       "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=85",
     colors: ["#c5a15c"],
+    sizes: ["One size"],
+  },
+  {
+    id: 9,
+    brand: "SOLSTICE STUDIO",
+    name: "Sculpted acetate sunglasses",
+    category: "Accessories",
+    price: 2490,
+    originalPrice: 3290,
+    rating: 4.7,
+    reviews: 64,
+    badge: "Just arrived",
+    image:
+      "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=85",
+    colors: ["#111827", "#77634a"],
     sizes: ["One size"],
   },
 ];
@@ -350,14 +372,23 @@ function Index() {
     .slice(0, 4);
 
   return (
-    <main className="min-h-screen bg-[#faf9f6] text-[#171714]">
-      <div className="bg-[#1d2924] px-4 py-2 text-center text-[10px] font-medium tracking-[0.17em] text-white sm:text-[11px]">
-        COMPLIMENTARY SHIPPING ON ORDERS OVER ₹2,500 <span className="px-2 text-white/40">|</span>
-        FIRST ORDER? TAKE 10% OFF WITH FIRST10
+    <main className="storefront min-h-screen bg-white text-[#071b3b]">
+      <div className="promo-bar">
+        <span>
+          <Truck /> Complimentary Shipping on Orders Over ₹2,500
+        </span>
+        <i />
+        <span>
+          <Gift /> First Order: Get 10% Off – Use Code: FIRST10
+        </span>
+        <i />
+        <span>
+          <RefreshCw /> Easy 7-Day Returns
+        </span>
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-[#e9e6df] bg-[#faf9f6]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1500px] items-center gap-5 px-4 py-4 sm:px-7">
+      <header className="store-header sticky top-0 z-40 border-b border-[#e9edf3] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1500px] items-center gap-5 px-4 py-3 sm:px-8">
           <button
             className="lg:hidden"
             onClick={() => setMobileMenuOpen(true)}
@@ -366,7 +397,7 @@ function Index() {
             <Menu className="size-5" />
           </button>
           <a href="#" className="shrink-0 leading-none">
-            <span className="block text-[15px] font-semibold tracking-[0.18em] sm:text-[18px]">
+            <span className="block text-[15px] font-bold tracking-[0.14em] sm:text-[18px]">
               STYLE COLLECTIVE
             </span>
             <span className="mt-1 block text-center text-[8px] tracking-[0.4em] text-[#7b786f]">
@@ -374,23 +405,33 @@ function Index() {
             </span>
           </a>
 
-          <nav className="hidden items-center gap-5 pl-4 text-[12px] font-medium xl:flex">
-            {["Women", "Men", "Footwear", "Bags", "Jewellery"].map((item) => (
+          <nav className="hidden items-center gap-6 pl-4 text-[12px] font-semibold xl:flex">
+            {["Women", "Men", "Footwear", "Bags", "Jewellery", "Sale"].map((item) => (
               <button
                 key={item}
                 onClick={() => {
-                  setActiveCategory(item);
+                  setActiveCategory(item === "Sale" ? "All" : item);
                   document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="transition-colors hover:text-[#92775a]"
+                className={
+                  item === "Sale"
+                    ? "rounded-full bg-[#e5efff] px-3 py-1.5 text-[#064a9e]"
+                    : "transition-colors hover:text-[#1760b5]"
+                }
               >
                 {item}
               </button>
             ))}
           </nav>
+          <a
+            href="/shop"
+            className="hidden rounded-full border border-[#d9e0ea] px-3 py-1.5 text-[11px] font-semibold text-[#082b5d] xl:block"
+          >
+            Marketplace
+          </a>
 
           <div className="relative ml-auto hidden max-w-xl flex-1 md:block">
-            <div className="flex items-center border border-[#dedbd3] bg-white focus-within:border-[#3d5147]">
+            <div className="flex items-center rounded-full border border-[#d9e0ea] bg-white focus-within:border-[#245a9e]">
               <Search className="ml-4 size-4 shrink-0 text-[#77736a]" />
               <input
                 value={query}
@@ -443,6 +484,13 @@ function Index() {
 
           <div className="ml-auto flex items-center gap-4 sm:gap-5 md:ml-0">
             <button
+              className="block"
+              aria-label="Account"
+              onClick={() => window.location.assign("/auth")}
+            >
+              <UserRound className="size-[19px]" />
+            </button>
+            <button
               onClick={() => setDrawer("wishlist")}
               className="relative"
               aria-label={`Wishlist, ${wishlist.length} items`}
@@ -468,7 +516,7 @@ function Index() {
             </button>
           </div>
         </div>
-        <div className="flex gap-5 overflow-x-auto border-t border-[#eeece6] px-4 py-2.5 text-[10px] font-medium md:hidden">
+        <div className="flex gap-5 overflow-x-auto border-t border-[#eef1f5] px-4 py-2.5 text-[10px] font-medium md:hidden">
           {["All", "Women", "Men", "Footwear", "Bags", "Jewellery"].map((item) => (
             <button
               key={item}
@@ -513,32 +561,32 @@ function Index() {
         </div>
       )}
 
-      <section className="relative mx-auto max-w-[1500px] overflow-hidden">
-        <div className="relative h-[450px] sm:h-[540px] lg:h-[590px]">
+      <section className="hero relative mx-auto max-w-[1500px] overflow-hidden">
+        <div className="relative h-[390px] sm:h-[440px] lg:h-[470px]">
           <img
-            src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=2000&q=90"
+            src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=2000&q=90"
             alt="The new season, considered"
             className="absolute inset-0 size-full object-cover object-[center_38%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#17211c]/65 via-[#17211c]/20 to-transparent" />
-          <div className="relative flex h-full items-center px-6 text-white sm:px-12 lg:px-20">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#c4dcf6]/90 via-[#c4dcf6]/50 to-transparent" />
+          <div className="relative flex h-full items-center px-6 text-[#071b3b] sm:px-12 lg:px-20">
             <div className="max-w-xl">
-              <div className="mb-5 flex items-center gap-2 text-[10px] font-semibold tracking-[0.26em] sm:text-xs">
-                <Sparkles className="size-4" /> THE NEW SEASON EDIT
+              <div className="mb-4 flex items-center gap-2 text-[10px] font-semibold tracking-[0.26em] sm:text-xs">
+                THE NEW SEASON EDIT
               </div>
-              <h1 className="font-serif text-5xl leading-[0.98] sm:text-7xl lg:text-[86px]">
+              <h1 className="font-serif text-5xl leading-[0.96] sm:text-6xl lg:text-[68px]">
                 Get dressed
                 <br />
                 <span className="italic">your way.</span>
               </h1>
-              <p className="mt-5 max-w-sm text-sm leading-6 text-white/85 sm:text-base">
-                Discover independent labels and forever pieces, thoughtfully brought together.
+              <p className="mt-4 max-w-sm text-sm leading-5 sm:text-base">
+                Discover independent labels and timeless pieces, thoughtfully brought together.
               </p>
               <a
-                href="#shop"
-                className="mt-7 inline-flex items-center gap-3 bg-[#f7f4ed] px-6 py-3.5 text-[11px] font-semibold tracking-[0.12em] text-[#171714] transition-colors hover:bg-white"
+                href="/shop"
+                className="mt-5 inline-flex items-center gap-3 rounded-xl bg-[#082b5d] px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#124a91]"
               >
-                SHOP NEW ARRIVALS <ArrowRight className="size-4" />
+                Shop New Arrivals <ArrowRight className="size-4" />
               </a>
             </div>
           </div>
@@ -548,39 +596,43 @@ function Index() {
         </div>
       </section>
 
-      <section className="border-b border-[#e9e6df] bg-white">
-        <div className="mx-auto grid max-w-[1300px] grid-cols-1 divide-y divide-[#eeece6] px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 md:px-8">
-          <div className="flex items-center justify-center gap-3 py-5 sm:py-6">
+      <section className="benefit-wrap relative z-10 mx-auto -mt-3 max-w-[1400px] px-4">
+        <div className="mx-auto grid grid-cols-2 divide-x divide-[#cdd6e3] rounded-2xl border border-[#e3e9f2] bg-white/95 px-3 shadow-sm sm:grid-cols-4 sm:px-5">
+          <div className="flex items-center justify-center gap-3 py-4">
             <Truck className="size-5 text-[#596b5f]" />
             <div>
               <p className="text-[11px] font-semibold">Complimentary delivery</p>
               <p className="mt-1 text-[10px] text-[#77736a]">On orders over ₹2,500</p>
             </div>
           </div>
-          <div className="flex items-center justify-center gap-3 py-5 sm:py-6">
+          <div className="flex items-center justify-center gap-3 py-4">
             <ShieldCheck className="size-5 text-[#596b5f]" />
             <div>
-              <p className="text-[11px] font-semibold">Thoughtfully selected</p>
-              <p className="mt-1 text-[10px] text-[#77736a]">Independent labels, one destination</p>
+              <p className="text-[11px] font-semibold">Authentic & Curated</p>
+              <p className="mt-1 text-[10px] text-[#77736a]">Handpicked brands</p>
             </div>
           </div>
-          <div className="flex items-center justify-center gap-3 py-5 sm:py-6">
-            <ArrowRight className="size-5 text-[#596b5f]" />
+          <div className="flex items-center justify-center gap-3 py-4">
+            <RefreshCw className="size-5 text-[#082b5d]" />
             <div>
               <p className="text-[11px] font-semibold">Easy 7-day returns</p>
-              <p className="mt-1 text-[10px] text-[#77736a]">A little more peace of mind</p>
+              <p className="mt-1 text-[10px] text-[#77736a]">Hassle-free & quick</p>
+            </div>
+          </div>
+          <div className="hidden items-center justify-center gap-3 py-4 sm:flex">
+            <Gift className="size-5 text-[#082b5d]" />
+            <div>
+              <p className="text-[11px] font-semibold">Exclusive Offers</p>
+              <p className="mt-1 text-[10px] text-[#77736a]">Member-only deals</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1500px] px-4 py-12 sm:px-7 sm:py-16">
+      <section id="categories" className="mx-auto max-w-[1500px] px-4 py-8 sm:px-7 sm:py-10">
         <div className="mb-7 flex items-end justify-between">
           <div>
-            <p className="mb-2 text-[9px] font-semibold tracking-[0.24em] text-[#827d72]">
-              A GOOD PLACE TO START
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl">Find your kind of thing</h2>
+            <h2 className="font-serif text-2xl sm:text-3xl">Shop by Category</h2>
           </div>
           <button
             onClick={() => {
@@ -589,10 +641,10 @@ function Index() {
             }}
             className="hidden items-center gap-2 pb-1 text-[10px] font-semibold sm:flex"
           >
-            EXPLORE ALL <ArrowRight className="size-3.5" />
+            Explore All Categories <ArrowRight className="size-3.5" />
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-2.5">
           {categories.map((category) => (
             <button
               key={category.name}
@@ -602,7 +654,7 @@ function Index() {
               }}
               className="group text-left"
             >
-              <div className="relative aspect-[4/4.5] overflow-hidden bg-[#ebe8e1]">
+              <div className="relative aspect-[1/1.08] overflow-hidden rounded-xl bg-[#ebe8e1]">
                 <img
                   src={category.image}
                   alt={category.name}
@@ -619,19 +671,53 @@ function Index() {
         </div>
       </section>
 
+      <section className="new-arrivals mx-auto grid max-w-[1500px] gap-4 px-4 pb-8 sm:grid-cols-[220px_1fr] sm:px-7">
+        <div className="flex flex-col justify-center px-2 py-2">
+          <p className="text-[9px] font-semibold tracking-[0.24em]">FRESH DROPS</p>
+          <h2 className="mt-2 font-serif text-3xl leading-[0.98] sm:text-4xl">
+            New
+            <br />
+            <em>Arrivals</em>
+          </h2>
+          <p className="mt-2 text-xs leading-5">
+            The latest styles, right here.
+            <br />
+            Discover what’s new this season.
+          </p>
+          <a
+            href="/shop"
+            className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-[#082b5d] px-4 py-2 text-[11px] font-semibold text-white"
+          >
+            Shop the Collection <ArrowRight className="size-3.5" />
+          </a>
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {[products[1], products[5], products[4]]
+            .filter((product): product is Product => Boolean(product))
+            .map((product) => (
+              <button
+                key={product.id}
+                onClick={() => openQuickView(product)}
+                className="overflow-hidden rounded-xl bg-[#eaf0f7]"
+              >
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  loading="lazy"
+                  className="aspect-[1.25/1] size-full object-cover transition-transform duration-500 hover:scale-105"
+                />
+              </button>
+            ))}
+        </div>
+      </section>
+
       <section className="bg-white py-12 sm:py-16" id="shop">
         <div className="mx-auto max-w-[1500px] px-4 sm:px-7">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="mb-2 text-[9px] font-semibold tracking-[0.24em] text-[#827d72]">
-                THE COLLECTIVE SELECTION
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl">
+              <h2 className="font-serif text-2xl sm:text-3xl">
                 {query ? `Results for “${query}”` : "Pieces worth keeping"}
               </h2>
-              <p className="mt-2 text-[11px] text-[#77736a]">
-                {visibleProducts.length} thoughtfully selected styles
-              </p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -640,7 +726,7 @@ function Index() {
               >
                 <SlidersHorizontal className="size-3.5" /> FILTER
               </button>
-              <label className="flex h-10 items-center gap-2 border border-[#dedbd3] px-3">
+              <label className="sort-pill flex h-9 items-center gap-2 border border-[#dedbd3] px-3">
                 <ArrowDownUp className="size-3.5 text-[#77736a]" />
                 <select
                   value={sortBy}
@@ -658,8 +744,8 @@ function Index() {
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[210px_1fr] lg:gap-8">
-            <aside className={`${filterOpen ? "block" : "hidden"} lg:block`}>
+          <div className="grid gap-6 lg:grid-cols-1 lg:gap-8">
+            <aside className={`${filterOpen ? "block" : "hidden"} lg:hidden`}>
               <div className="border-y border-[#e9e6df] py-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-[10px] font-semibold tracking-[0.1em]">CATEGORY</h3>
@@ -722,12 +808,12 @@ function Index() {
 
             <div>
               {visibleProducts.length ? (
-                <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-4">
+                <div className="product-grid grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-3 xl:grid-cols-5">
                   {visibleProducts.map((product) => {
                     const isWishlisted = wishlist.includes(product.id);
                     return (
                       <article key={product.id} className="group min-w-0">
-                        <div className="relative aspect-[3/4] overflow-hidden bg-[#f1eee8]">
+                        <div className="relative aspect-[1/1] overflow-hidden rounded-xl bg-[#f1eee8]">
                           <button
                             className="size-full"
                             onClick={() => openQuickView(product)}
@@ -818,33 +904,39 @@ function Index() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-[1500px] gap-4 px-4 py-12 sm:grid-cols-2 sm:px-7 sm:py-16">
-        <a href="#shop" className="group relative min-h-[310px] overflow-hidden sm:min-h-[390px]">
+      <section className="editorial mx-auto grid max-w-[1500px] gap-3 px-4 py-5 sm:grid-cols-2 sm:px-7">
+        <a
+          href="#shop"
+          className="group relative min-h-[150px] overflow-hidden rounded-xl sm:min-h-[180px]"
+        >
           <img
             src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=85"
             alt="The city summer edit"
             loading="lazy"
             className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
-          <div className="absolute bottom-6 left-6 text-white sm:bottom-8 sm:left-8">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#c8dcf2]/95 via-[#c8dcf2]/60 to-transparent" />
+          <div className="absolute bottom-5 left-6 text-[#071b3b] sm:bottom-6 sm:left-8">
             <p className="text-[9px] font-semibold tracking-[0.2em]">THE WOMEN'S EDIT</p>
-            <h2 className="mt-2 font-serif text-3xl sm:text-4xl">City, in bloom</h2>
+            <h2 className="mt-1 font-serif text-2xl sm:text-3xl">City in Bloom</h2>
             <span className="mt-3 inline-flex items-center gap-2 text-[10px] font-semibold">
               EXPLORE THE EDIT <ArrowRight className="size-3.5" />
             </span>
           </div>
         </a>
-        <a href="#shop" className="group relative min-h-[310px] overflow-hidden sm:min-h-[390px]">
+        <a
+          href="#shop"
+          className="group relative min-h-[150px] overflow-hidden rounded-xl sm:min-h-[180px]"
+        >
           <img
             src="https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=1200&q=85"
             alt="Modern occasionwear"
             loading="lazy"
             className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
-          <div className="absolute bottom-6 left-6 text-white sm:bottom-8 sm:left-8">
-            <p className="text-[9px] font-semibold tracking-[0.2em]">THE OCCASION EDIT</p>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#dbe5f1]/95 via-[#dbe5f1]/55 to-transparent" />
+          <div className="absolute bottom-5 left-6 text-[#071b3b] sm:bottom-6 sm:left-8">
+            <p className="text-[9px] font-semibold tracking-[0.2em]">THE MEN’S EDIT</p>
             <h2 className="mt-2 font-serif text-3xl sm:text-4xl">After hours</h2>
             <span className="mt-3 inline-flex items-center gap-2 text-[10px] font-semibold">
               FIND YOUR LOOK <ArrowRight className="size-3.5" />
