@@ -1,4 +1,7 @@
-const apiBaseUrl = import.meta.env["VITE_API_BASE_URL"]?.replace(/\/+$/, "");
+import { getApiAuthSession } from "@/lib/api-auth";
+
+const configuredApiBaseUrl = import.meta.env["VITE_API_BASE_URL"]?.replace(/\/+$/, "");
+const apiBaseUrl = configuredApiBaseUrl || (import.meta.env.DEV ? "" : undefined);
 
 export class ApiError extends Error {
   constructor(
@@ -12,7 +15,7 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (!apiBaseUrl) {
+  if (apiBaseUrl === undefined) {
     throw new ApiError("VITE_API_BASE_URL is not configured.", 0);
   }
   if (!path.startsWith("/")) {
@@ -21,6 +24,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
+  const token = getApiAuthSession()?.token;
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }

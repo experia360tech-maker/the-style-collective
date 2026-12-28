@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getApiAuthSession } from "@/lib/api-auth";
 
 export function usePortalRole(role: "admin" | "vendor" | "customer") {
   const [ready, setReady] = useState(false);
@@ -8,6 +9,15 @@ export function usePortalRole(role: "admin" | "vendor" | "customer") {
   useEffect(() => {
     let active = true;
     void (async () => {
+      if (role === "customer") {
+        const session = getApiAuthSession();
+        if (session?.user.role === "customer") {
+          setUserId(String(session.user.id));
+          setAllowed(true);
+          setReady(true);
+          return;
+        }
+      }
       const {
         data: { user },
       } = await supabase.auth.getUser();

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, Bell, CircleUserRound, LayoutDashboard, LogOut, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { clearApiAuthSession, getApiAuthSession } from "@/lib/api-auth";
 
 export function PortalFrame({
   title,
@@ -119,7 +120,8 @@ export function PortalFrame({
             <button
               className="flex items-center gap-1 text-xs text-slate-600"
               onClick={async () => {
-                await supabase.auth.signOut();
+                if (getApiAuthSession()) clearApiAuthSession();
+                else await supabase.auth.signOut();
                 window.location.assign("/auth");
               }}
             >

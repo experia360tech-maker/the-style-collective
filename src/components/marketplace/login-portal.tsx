@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { Eye, EyeOff, ShieldCheck, Store, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Notice } from "@/components/marketplace/portal-ui";
+import { apiRequest } from "@/lib/api-client";
+import { setApiAuthSession, type ApiAuthSession } from "@/lib/api-auth";
 
 type PortalRole = "customer" | "admin" | "vendor";
 type Mode = "login" | "register" | "reset" | "update";
@@ -105,6 +107,19 @@ export function LoginPortal({ role }: { role: PortalRole }) {
         if (signUpError) throw signUpError;
         if (data.session) window.location.assign(info.destination);
         else setMessage("Check your inbox to verify your email, then sign in.");
+        return;
+      }
+
+      if (role === "customer") {
+        const session = await apiRequest<ApiAuthSession>("/api/v1/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password, panel: "website" }),
+        });
+        if (session.user.role !== "customer") {
+          throw new Error("This account does not have customer access.");
+        }
+        setApiAuthSession(session);
+        window.location.assign(info.destination);
         return;
       }
 
