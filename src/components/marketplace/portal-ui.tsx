@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, Bell, CircleUserRound, LayoutDashboard, LogOut, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { clearApiAuthSession, getApiAuthSession } from "@/lib/api-auth";
+import { BrandLogo } from "@/components/marketplace/brand-logo";
 
 export function PortalFrame({
   title,
@@ -132,10 +133,10 @@ export function PortalFrame({
       </header>
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 md:grid-cols-[210px_1fr] md:px-6">
         <aside className="rounded-2xl bg-[#09264f] p-3 text-white shadow-lg shadow-[#09264f]/10 md:sticky md:top-24 md:h-fit md:min-h-[calc(100vh-7rem)]">
-          <Link to="/" className="mb-5 block border-b border-white/10 px-3 pb-4 pt-2">
-            <span className="block text-[11px] font-bold tracking-[.13em]">STYLE COLLECTIVE</span>
+          <div className="mb-5 border-b border-white/10 px-3 pb-4 pt-2">
+            <BrandLogo light />
             <span className="mt-1 block text-[9px] text-white/60">{role} Portal</span>
-          </Link>
+          </div>
           <p className="px-3 pb-2 text-[9px] font-semibold uppercase tracking-[.18em] text-white/45">
             Workspace
           </p>

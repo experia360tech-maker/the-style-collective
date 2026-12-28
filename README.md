@@ -1,6 +1,6 @@
-# The Style Collective
+# Saraworld
 
-**GitHub Pages URL (after the first deployment):** [The Style Collective](https://prernaingale501-bit.github.io/the-style-collective/)
+**GitHub Pages URL (after the first deployment):** [Saraworld](https://prernaingale501-bit.github.io/the-style-collective/)
 
 GitHub Pages deploys from the `main` branch through GitHub Actions. To activate the first
 deployment, open **Settings → Pages** in the repository and set **Build and deployment → Source**

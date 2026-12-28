@@ -20,10 +20,11 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { BrandLogo } from "@/components/marketplace/brand-logo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    title: "The Style Collective | Curated fashion, made personal",
+    title: "Saraworld | Curated fashion, made personal",
     meta: [
       {
         name: "description",
@@ -396,14 +397,7 @@ function Index() {
           >
             <Menu className="size-5" />
           </button>
-          <a href="#" className="shrink-0 leading-none">
-            <span className="block text-[15px] font-bold tracking-[0.14em] sm:text-[18px]">
-              STYLE COLLECTIVE
-            </span>
-            <span className="mt-1 block text-center text-[8px] tracking-[0.4em] text-[#7b786f]">
-              NEW PERSPECTIVES
-            </span>
-          </a>
+          <BrandLogo className="shrink-0" />
 
           <nav className="hidden items-center gap-6 pl-4 text-[12px] font-semibold xl:flex">
             {["Women", "Men", "Footwear", "Bags", "Jewellery", "Sale"].map((item) => (
@@ -535,7 +529,7 @@ function Index() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] bg-[#faf9f6] p-6 lg:hidden">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold tracking-[0.16em]">STYLE COLLECTIVE</span>
+            <BrandLogo />
             <button onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
               <X className="size-5" />
             </button>
@@ -961,7 +955,7 @@ function Index() {
               const form = event.currentTarget;
               if (form.reportValidity()) {
                 form.reset();
-                window.alert("Thanks for your interest in The Style Letter.");
+                window.alert("Thanks for your interest in the Saraworld Style Letter.");
               }
             }}
           >
@@ -981,7 +975,7 @@ function Index() {
       <footer className="bg-[#1d2924] px-5 py-10 text-white sm:px-8">
         <div className="mx-auto grid max-w-[1300px] gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-[13px] font-semibold tracking-[0.15em]">STYLE COLLECTIVE</p>
+            <BrandLogo light />
             <p className="mt-3 max-w-xs text-[11px] leading-5 text-white/65">
               A considered collection of independent labels, emerging designers and pieces to make
               your own.
@@ -1004,16 +998,19 @@ function Index() {
             </div>
           </div>
           <div id="footer">
-            <h3 className="text-[10px] font-semibold tracking-[0.14em]">SHOP WITH CONFIDENCE</h3>
+            <h3 className="text-[10px] font-semibold tracking-[0.14em]">REGISTERED BUSINESS</h3>
             <p className="mt-3 text-[11px] leading-5 text-white/65">
-              Secure payments · Easy returns
+              SARA WORLD IMPEX PRIVATE LIMITED
               <br />
-              Made for the way you dress.
+              GSTIN: 27ABMCS4547G1ZY
+              <br />
+              3rd Floor, Office No. B-305, Plot No. 9, Sector 17 Vashi, Raikar Bhavan, Navi Mumbai,
+              Thane, Maharashtra 400703, India.
             </p>
           </div>
         </div>
         <div className="mx-auto mt-8 flex max-w-[1300px] flex-col justify-between gap-2 border-t border-white/15 pt-5 text-[9px] text-white/45 sm:flex-row">
-          <span>© 2026 The Style Collective</span>
+          <span>© 2026 Saraworld</span>
           <span>Designed for more considered wardrobes.</span>
         </div>
       </footer>

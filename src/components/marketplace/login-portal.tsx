@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Notice } from "@/components/marketplace/portal-ui";
 import { apiRequest } from "@/lib/api-client";
 import { setApiAuthSession, type ApiAuthSession } from "@/lib/api-auth";
+import { BrandLogo } from "@/components/marketplace/brand-logo";
 
 type PortalRole = "customer" | "admin" | "vendor";
 type Mode = "login" | "register" | "reset" | "update";
@@ -40,8 +41,8 @@ const content: Record<
   },
   vendor: {
     title: "Build Your\nOwn Label",
-    subtitle: "Grow your brand with the Style Collective community.",
-    prompt: "Sell your products on Style Collective",
+    subtitle: "Grow your brand with the Saraworld community.",
+    prompt: "Sell your products on Saraworld",
     image:
       "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=1200&q=90",
     modeTitle: "Vendor Login",
@@ -191,14 +192,7 @@ export function LoginPortal({ role }: { role: PortalRole }) {
           style={{ backgroundImage: `url("${info.image}")` }}
         >
           <div className="absolute inset-0 bg-gradient-to-t from-[#061d3b]/90 via-[#061d3b]/20 to-[#061d3b]/35 lg:bg-gradient-to-b lg:from-[#061d3b]/55 lg:via-transparent lg:to-[#061d3b]/85" />
-          <Link to="/" className="absolute left-5 top-5 z-10 text-white sm:left-8 sm:top-7">
-            <span className="block text-sm font-bold tracking-[.16em] sm:text-base">
-              STYLE COLLECTIVE
-            </span>
-            <span className="mt-1 block text-center text-[8px] tracking-[.38em]">
-              NEW PERSPECTIVES
-            </span>
-          </Link>
+          <BrandLogo light className="absolute left-5 top-5 z-10 sm:left-8 sm:top-7" />
           <div className="absolute bottom-5 left-5 z-10 max-w-sm text-white sm:bottom-8 sm:left-8 lg:bottom-12 lg:left-10">
             <p className="whitespace-pre-line font-serif text-3xl font-semibold leading-[1.04] italic sm:text-4xl lg:text-5xl">
               {info.title}
@@ -226,7 +220,7 @@ export function LoginPortal({ role }: { role: PortalRole }) {
               {mode === "login"
                 ? info.prompt
                 : mode === "register"
-                  ? "Join the Style Collective community."
+                  ? "Join the Saraworld community."
                   : mode === "reset"
                     ? "We’ll email a secure reset link."
                     : "Set a new password for your account."}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Heart, Search, ShoppingBag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fieldClass, Notice, primaryButton } from "@/components/marketplace/portal-ui";
+import { BrandLogo } from "@/components/marketplace/brand-logo";
 
 export const Route = createFileRoute("/shop")({ component: DatabaseShop });
 type CatalogProduct = {
@@ -137,9 +138,7 @@ function DatabaseShop() {
     <main className="min-h-screen bg-white text-[#071b3b]">
       <header className="border-b border-[#e3eaf3] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link to="/" className="text-sm font-bold tracking-[.14em]">
-            STYLE COLLECTIVE
-          </Link>
+          <BrandLogo />
           <div className="flex gap-3">
             <Link to="/account" className="rounded-full border border-slate-200 px-3 py-2 text-xs">
               Account

@@ -20,6 +20,7 @@ import { usePortalRole } from "@/components/marketplace/use-portal-role";
 import { supabase } from "@/integrations/supabase/client";
 import { apiRequest } from "@/lib/api-client";
 import { clearApiAuthSession, getApiAuthSession, type ApiAuthUser } from "@/lib/api-auth";
+import { BrandLogo } from "@/components/marketplace/brand-logo";
 
 export const Route = createFileRoute("/account/")({ component: AccountHome });
 
@@ -307,14 +308,7 @@ function AccountHome() {
       </div>
       <header className="border-b border-[#e1e8f1] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link to="/" className="shrink-0">
-            <span className="block text-sm font-bold tracking-[.15em] sm:text-base">
-              STYLE COLLECTIVE
-            </span>
-            <span className="mt-0.5 block text-center text-[8px] tracking-[.36em] text-slate-500">
-              NEW PERSPECTIVES
-            </span>
-          </Link>
+          <BrandLogo className="shrink-0" />
           <nav className="hidden items-center gap-5 text-xs font-semibold lg:flex">
             <Link to="/shop">Women</Link>
             <Link to="/shop">Men</Link>
@@ -355,7 +349,7 @@ function AccountHome() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#eaf2fc] via-[#eaf2fc]/90 to-[#eaf2fc]/20" />
         <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
           <p className="text-[9px] font-semibold uppercase tracking-[.24em] text-[#285587]">
-            Your Style Collective
+            Your Saraworld
           </p>
           <h1 className="mt-2 font-serif text-4xl sm:text-5xl">My Profile</h1>
           <p className="mt-2 max-w-xl text-sm text-[#29476b]">
@@ -418,7 +412,7 @@ function AccountHome() {
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="truncate font-serif text-2xl">
-                  {profile.full_name || "Style Collective member"}
+                  {profile.full_name || "Saraworld member"}
                 </h2>
                 <p className="mt-1 truncate text-xs text-slate-600">{profile.email}</p>
                 {profile.phone && <p className="mt-2 text-xs text-slate-600">{profile.phone}</p>}
@@ -853,7 +847,7 @@ function AccountHome() {
           <div>
             <p className="font-serif text-xl">Let’s make it personal.</p>
             <p className="mt-1 text-[10px] text-white/70">
-              Thoughtful edits and new finds from The Style Collective.
+              Thoughtful edits and new finds from Saraworld.
             </p>
           </div>
           <Link

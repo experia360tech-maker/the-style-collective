@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fieldClass, Notice, primaryButton } from "@/components/marketplace/portal-ui";
+import { BrandLogo } from "@/components/marketplace/brand-logo";
 
 export const Route = createFileRoute("/vendor/register")({ component: VendorRegistration });
 type VendorStatus = { status: string; business_name: string; admin_note: string | null };
@@ -123,9 +124,7 @@ function VendorRegistration() {
   if (!userId)
     return (
       <main className="mx-auto max-w-xl px-5 py-20 text-[#071b3b]">
-        <Link to="/" className="text-xs font-bold tracking-widest">
-          STYLE COLLECTIVE
-        </Link>
+        <BrandLogo />
         <section className="mt-8 rounded-2xl border border-[#e1e8f1] bg-white p-7">
           <h1 className="font-serif text-3xl">Become a seller</h1>
           <p className="mt-2 text-sm text-slate-600">
@@ -140,9 +139,7 @@ function VendorRegistration() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 text-[#071b3b] sm:px-6">
-      <Link to="/" className="text-xs font-bold tracking-widest">
-        STYLE COLLECTIVE
-      </Link>
+      <BrandLogo />
       <h1 className="mt-6 font-serif text-3xl">Seller registration</h1>
       <p className="mt-2 text-sm text-slate-500">
         Business details → verification → store review. Your shop can publish products after admin

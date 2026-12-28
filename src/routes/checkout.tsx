@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BrandLogo } from "@/components/marketplace/brand-logo";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fieldClass, Notice, primaryButton } from "@/components/marketplace/portal-ui";
@@ -153,9 +154,7 @@ function Checkout() {
     <main className="min-h-screen bg-[#f5f8fc] px-4 py-8 text-[#071b3b]">
       <div className="mx-auto max-w-5xl">
         <header className="mb-7 flex items-center justify-between">
-          <Link to="/" className="text-sm font-bold tracking-[.14em]">
-            STYLE COLLECTIVE
-          </Link>
+          <BrandLogo />
           <Link to="/account" className="text-xs underline">
             Account
           </Link>
