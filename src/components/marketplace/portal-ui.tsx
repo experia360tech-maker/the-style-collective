@@ -172,7 +172,7 @@ export function PortalFrame({
           <div className="ml-auto flex min-w-0 items-center gap-3 sm:gap-5">
             <div className="hidden min-w-0 items-center gap-3 sm:flex">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#f0e6d6] font-semibold text-[#75502c]">
-                (identity.name.trim().charAt(0) || role.charAt(0)).toUpperCase()
+                {(identity.name.trim().charAt(0) || role.charAt(0)).toUpperCase()}
               </span>
               <span className="min-w-0">
                 <span className="block max-w-44 truncate text-sm font-semibold text-[#071b3b]">{identity.name}</span>

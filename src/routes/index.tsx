@@ -633,23 +633,18 @@ function Index() {
             <h2 className="font-serif text-2xl sm:text-3xl">Shop by Category</h2>
           </div>
           <button
-            onClick={() => {
-              setActiveCategory("All");
-              document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className="hidden items-center gap-2 pb-1 text-[10px] font-semibold sm:flex"
+            onClick={() => document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" })}
+            className="flex items-center gap-2 pb-1 text-[10px] font-semibold"
           >
             Explore All Categories <ArrowRight className="size-3.5" />
           </button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-2.5">
           {categories.map((category) => (
-            <button
+            <Link
               key={category.name}
-              onClick={() => {
-                setActiveCategory(category.name);
-                document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
-              }}
+              to="/shop"
+              search={{ category: category.name }}
               className="group text-left"
             >
               <div className="relative aspect-[1/1.08] overflow-hidden rounded-xl bg-[#ebe8e1]">
@@ -666,7 +661,7 @@ function Index() {
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </div>
-            </button>
+            </Link>
           ))}
         </div>
       </section>

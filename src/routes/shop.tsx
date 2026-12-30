@@ -101,11 +101,15 @@ function DatabaseShop() {
     ],
     queryFn: async ({ signal }) => {
       const first = (page - 1) * PAGE_SIZE;
+      const selectedCategory = categoriesQuery.data?.find(
+        (item) => item.id === category || item.name.toLowerCase() === category.toLowerCase(),
+      );
+      if (category && !selectedCategory) return { rows: [], count: 0 };
       let query = supabase
         .from("products")
         .select(PRODUCT_SELECT, { count: "exact" })
         .eq("status", "approved");
-      if (category) query = query.eq("category_id", category);
+      if (selectedCategory) query = query.eq("category_id", selectedCategory.id);
       if (routeSearch.q) query = query.ilike("name", `%${routeSearch.q.replaceAll("%", "\\%")}%`);
       query = query
         .order(sort === "price-low" ? "price" : "created_at", {
@@ -124,6 +128,7 @@ function DatabaseShop() {
     gcTime: 30 * 60 * 1000,
     retry: 1,
     refetchOnWindowFocus: true,
+    enabled: !category || categoriesQuery.isSuccess,
   });
 
   const rows = productsQuery.data?.rows || [];
@@ -228,7 +233,10 @@ function DatabaseShop() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[10px] font-semibold tracking-[.2em]">THE MARKETPLACE</p>
-            <h1 className="mt-2 font-serif text-3xl">Shop all styles</h1>
+            <h1 className="mt-2 font-serif text-3xl">
+              {categories.find((item) => item.id === category || item.name.toLowerCase() === category.toLowerCase())
+                ?.name || "Shop all styles"}
+            </h1>
           </div>
           <label className="flex w-full max-w-sm items-center gap-2 rounded-full border border-slate-200 px-4">
             <Search className="size-4 text-slate-400" />
@@ -261,7 +269,7 @@ function DatabaseShop() {
                   resetScroll: false,
                 })
               }
-              className={`rounded-full px-3 py-2 text-xs ${category === c.id ? "bg-[#082b5d] text-white" : "bg-[#f2f5f9]"}`}
+              className={`rounded-full px-3 py-2 text-xs ${category === c.id || category.toLowerCase() === c.name.toLowerCase() ? "bg-[#082b5d] text-white" : "bg-[#f2f5f9]"}`}
             >
               {c.name}
             </button>
