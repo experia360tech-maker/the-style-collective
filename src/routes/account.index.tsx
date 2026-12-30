@@ -197,6 +197,10 @@ function AccountHome() {
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!(profile.full_name || "").trim()) {
+      setError("Enter your full name before saving.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
@@ -240,6 +244,14 @@ function AccountHome() {
 
   async function saveAddress(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (
+      [draft.full_name, draft.phone, draft.line1, draft.city, draft.state, draft.pincode].some(
+        (value) => !value.trim(),
+      )
+    ) {
+      setError("Complete the required address fields before saving.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");

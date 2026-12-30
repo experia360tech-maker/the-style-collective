@@ -2,35 +2,47 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { PortalFrame, Panel, Notice } from "@/components/marketplace/portal-ui";
 import { usePortalRole } from "@/components/marketplace/use-portal-role";
-import { supabase } from "@/integrations/supabase/client";
+import { apiRequest } from "@/lib/api-client";
 
 export const Route = createFileRoute("/admin/orders")({ component: AdminOrders });
+
+type OrderItem = {
+  id: string | number;
+  name: string;
+  quantity: number;
+  line_total: number | string;
+};
+type VendorOrder = {
+  id: string | number;
+  status: string;
+  tracking_number: string | null;
+  carrier: string | null;
+  vendor?: { business_name?: string | null } | null;
+  items: OrderItem[];
+};
 type Order = {
-  id: string;
+  id: string | number;
   order_number: string;
   status: string;
   payment_status: string;
   payment_method: string;
-  total: number;
-  created_at: string;
-  order_items: {
-    id: string;
-    product_name: string;
-    quantity: number;
-    line_total: number;
-    status: string;
-    tracking_number: string | null;
-  }[];
+  grand_total: number | string;
+  placed_at: string;
+  vendor_orders: VendorOrder[];
 };
+type OrderListResponse = { data: { id: string | number }[] };
 type ReturnRow = {
-  id: string;
-  order_id: string;
-  order_item_id: string;
+  id: string | number;
+  order_number: string;
+  product_name: string;
+  quantity: number;
   reason: string;
   status: string;
+  amount: number | string;
   created_at: string;
-  order_items: { product_name: string } | null;
 };
+type ReturnListResponse = { data: ReturnRow[] };
+
 function AdminOrders() {
   const auth = usePortalRole("admin");
   const [orders, setOrders] = useState<Order[]>([]);
@@ -39,55 +51,83 @@ function AdminOrders() {
   const [busy, setBusy] = useState("");
   const [tracking, setTracking] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState("all");
+
   const load = useCallback(async () => {
-    let query = supabase
-      .from("orders")
-      .select(
-        "id,order_number,status,payment_status,payment_method,total,created_at,order_items(id,product_name,quantity,line_total,status,tracking_number)",
-      )
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (filter !== "all") query = query.eq("status", filter as "pending");
-    const [o, r] = await Promise.all([
-      query,
-      supabase
-        .from("returns")
-        .select("id,order_id,order_item_id,reason,status,created_at,order_items(product_name)")
-        .order("created_at", { ascending: false })
-        .limit(100),
-    ]);
-    if (o.error) setError(o.error.message);
-    else setOrders((o.data || []) as unknown as Order[]);
-    if (r.error) setError(r.error.message);
-    else setReturns((r.data || []) as unknown as ReturnRow[]);
+    setError("");
+    const query = new URLSearchParams({ per_page: "100" });
+    if (filter !== "all") query.set("status", filter);
+    try {
+      const [orderList, returnList] = await Promise.all([
+        apiRequest<OrderListResponse>(`/api/v1/admin/orders?${query}`),
+        apiRequest<ReturnListResponse>("/api/v1/admin/returns"),
+      ]);
+      const details = await Promise.all(
+        orderList.data.map(({ id }) => apiRequest<Order>(`/api/v1/admin/orders/${id}`)),
+      );
+      setOrders(details);
+      setReturns(returnList.data || []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load orders and returns.");
+    }
   }, [filter]);
+
   useEffect(() => {
     if (auth.allowed) void load();
   }, [auth.allowed, load]);
-  async function changeItem(id: string, status: "processing" | "shipped" | "delivered") {
+
+  async function changeVendorOrder(order: Order, vendorOrder: VendorOrder, next: "confirmed" | "shipped" | "delivered") {
+    const id = String(vendorOrder.id);
     setBusy(id);
-    const { error: e } = await supabase.rpc("update_item_status", {
-      p_item_id: id,
-      p_status: status,
-      p_carrier: "Marketplace dispatch",
-      ...(status === "shipped" ? { p_tracking: tracking[id] } : {}),
-    });
-    if (e) setError(e.message);
-    else await load();
-    setBusy("");
+    setError("");
+    try {
+      const trackingNumber = tracking[id] || vendorOrder.tracking_number || "";
+      if (next === "shipped" && !trackingNumber.trim()) {
+        setError("Enter a tracking number before marking an order shipped.");
+        return;
+      }
+      await apiRequest(`/api/v1/admin/orders/${order.id}/vendor-orders/${vendorOrder.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: next,
+          ...(next === "shipped" ? { tracking_number: trackingNumber, carrier: "Marketplace dispatch" } : {}),
+        }),
+      });
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update this order.");
+    } finally {
+      setBusy("");
+    }
   }
-  async function changeReturn(id: string, status: "approved" | "rejected" | "picked_up") {
-    setBusy(id);
-    const { error: e } = await supabase.rpc("update_return_status", {
-      p_return_id: id,
-      p_status: status,
-    });
-    if (e) setError(e.message);
-    else await load();
-    setBusy("");
+
+  async function changeReturn(row: ReturnRow, status: "approved" | "rejected" | "refunded") {
+    setBusy(String(row.id));
+    setError("");
+    try {
+      if (status === "refunded") {
+        const reference = window.prompt("Payment provider refund reference:")?.trim();
+        if (!reference) return;
+        await apiRequest(`/api/v1/admin/returns/${row.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status, reference }),
+        });
+      } else {
+        await apiRequest(`/api/v1/admin/returns/${row.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        });
+      }
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update this return.");
+    } finally {
+      setBusy("");
+    }
   }
+
   if (!auth.ready || !auth.allowed)
     return <main className="p-10 text-sm text-slate-500">Loading access…</main>;
+
   return (
     <PortalFrame
       role="Admin"
@@ -105,20 +145,12 @@ function AdminOrders() {
           action={
             <select
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(event) => setFilter(event.target.value)}
               className="rounded-lg border px-3 py-2 text-xs"
             >
               <option value="all">All statuses</option>
-              {[
-                "pending",
-                "confirmed",
-                "processing",
-                "shipped",
-                "delivered",
-                "cancelled",
-                "returned",
-              ].map((x) => (
-                <option key={x}>{x}</option>
+              {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((status) => (
+                <option key={status} value={status}>{status}</option>
               ))}
             </select>
           }
@@ -127,75 +159,62 @@ function AdminOrders() {
             <p className="py-6 text-center text-sm text-slate-500">No orders.</p>
           ) : (
             <div className="space-y-3">
-              {orders.map((o) => (
-                <article key={o.id} className="rounded-xl border border-slate-200 p-4">
+              {orders.map((order) => (
+                <article key={order.id} className="rounded-xl border p-4">
                   <div className="flex flex-wrap justify-between gap-2">
                     <div>
-                      <strong className="text-sm">{o.order_number}</strong>
+                      <strong className="text-sm">{order.order_number}</strong>
                       <p className="mt-1 text-xs text-slate-500">
-                        {new Date(o.created_at).toLocaleString()} · {o.payment_method.toUpperCase()}{" "}
-                        · payment {o.payment_status}
+                        {new Date(order.placed_at).toLocaleString()} · {order.payment_method.toUpperCase()} · payment {order.payment_status}
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className="text-xs capitalize">{o.status}</span>
-                      <p className="font-semibold">₹{Number(o.total).toLocaleString("en-IN")}</p>
+                      <span className="text-xs capitalize">{order.status}</span>
+                      <p className="font-semibold">₹{Number(order.grand_total).toLocaleString("en-IN")}</p>
                     </div>
                   </div>
                   <div className="mt-3 divide-y divide-slate-100">
-                    {o.order_items.map((i) => (
-                      <div
-                        key={i.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-2 text-xs"
-                      >
-                        <span>
-                          {i.product_name} × {i.quantity}{" "}
-                          <span className="capitalize text-slate-500">· {i.status}</span>
-                          {i.tracking_number && ` · ${i.tracking_number}`}
-                        </span>
-                        <div className="flex gap-2">
-                          {i.status === "confirmed" && (
-                            <button
-                              disabled={busy === i.id}
-                              onClick={() => void changeItem(i.id, "processing")}
-                              className="rounded-lg border px-2.5 py-1.5"
-                            >
-                              Process
-                            </button>
-                          )}
-                          {i.status === "processing" && (
-                            <>
-                              <input
-                                aria-label="Tracking number"
-                                value={tracking[i.id] || ""}
-                                onChange={(event) =>
-                                  setTracking((current) => ({
-                                    ...current,
-                                    [i.id]: event.target.value,
-                                  }))
-                                }
-                                placeholder="Tracking number"
-                                className="w-32 rounded-lg border px-2.5 py-1.5"
-                              />
+                    {order.vendor_orders.map((vendorOrder) => (
+                      <div key={vendorOrder.id} className="py-3">
+                        <p className="mb-2 text-xs font-semibold">
+                          {vendorOrder.vendor?.business_name || "Vendor"} · <span className="capitalize">{vendorOrder.status}</span>
+                        </p>
+                        {vendorOrder.items.map((item) => (
+                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-1 text-xs">
+                            <span>{item.name} × {item.quantity} · ₹{Number(item.line_total).toLocaleString("en-IN")}</span>
+                            {vendorOrder.status === "pending" && (
                               <button
-                                disabled={busy === i.id || !tracking[i.id]?.trim()}
-                                onClick={() => void changeItem(i.id, "shipped")}
+                                disabled={busy === String(vendorOrder.id)}
+                                onClick={() => void changeVendorOrder(order, vendorOrder, "confirmed")}
                                 className="rounded-lg border px-2.5 py-1.5"
-                              >
-                                Mark shipped
-                              </button>
-                            </>
-                          )}
-                          {i.status === "shipped" && (
-                            <button
-                              disabled={busy === i.id}
-                              onClick={() => void changeItem(i.id, "delivered")}
-                              className="rounded-lg border px-2.5 py-1.5"
-                            >
-                              Delivered
-                            </button>
-                          )}
-                        </div>
+                              >Confirm</button>
+                            )}
+                            {vendorOrder.status === "confirmed" && (
+                              <div className="flex gap-2">
+                                <input
+                                  aria-label="Tracking number"
+                                  value={tracking[String(vendorOrder.id)] ?? vendorOrder.tracking_number ?? ""}
+                                  onChange={(event) => setTracking((current) => ({ ...current, [String(vendorOrder.id)]: event.target.value }))}
+                                  placeholder="Tracking number"
+                                  className="w-36 rounded-lg border px-2.5 py-1.5"
+                                />
+                                <button
+                                  disabled={busy === String(vendorOrder.id)}
+                                  onClick={() => void changeVendorOrder(order, vendorOrder, "shipped")}
+                                  className="rounded-lg border px-2.5 py-1.5"
+                                >Mark shipped</button>
+                              </div>
+                            )}
+                            {vendorOrder.status === "shipped" && (
+                              <button
+                                disabled={busy === String(vendorOrder.id)}
+                                onClick={() => void changeVendorOrder(order, vendorOrder, "delivered")}
+                                className="rounded-lg border px-2.5 py-1.5"
+                              >Mark delivered</button>
+                            )}
+                          </div>
+                        ))}
+                        {vendorOrder.tracking_number && <p className="mt-1 text-xs text-slate-500">Tracking: {vendorOrder.tracking_number}</p>}
                       </div>
                     ))}
                   </div>
@@ -204,50 +223,29 @@ function AdminOrders() {
             </div>
           )}
         </Panel>
+
         <Panel title="Return requests">
           {!returns.length ? (
             <p className="py-5 text-center text-sm text-slate-500">No return requests.</p>
           ) : (
             <div className="space-y-2">
-              {returns.map((r) => (
-                <div
-                  key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs"
-                >
+              {returns.map((row) => (
+                <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-xs">
                   <div>
-                    <strong>{r.order_items?.product_name || "Order item"}</strong>
+                    <strong>{row.product_name || "Order item"} × {row.quantity}</strong>
                     <p className="mt-1 text-slate-500">
-                      Order {r.order_id.slice(0, 8)} · {r.reason} ·{" "}
-                      <span className="capitalize">{r.status}</span>
+                      Order {row.order_number} · {row.reason} · ₹{Number(row.amount).toLocaleString("en-IN")} · <span className="capitalize">{row.status}</span>
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    {r.status === "requested" && (
+                    {row.status === "requested" && (
                       <>
-                        <button
-                          disabled={busy === r.id}
-                          onClick={() => void changeReturn(r.id, "approved")}
-                          className="rounded-lg bg-[#082b5d] px-3 py-2 font-semibold text-white"
-                        >
-                          Approve return
-                        </button>
-                        <button
-                          disabled={busy === r.id}
-                          onClick={() => void changeReturn(r.id, "rejected")}
-                          className="rounded-lg border px-3 py-2"
-                        >
-                          Reject
-                        </button>
+                        <button disabled={busy === String(row.id)} onClick={() => void changeReturn(row, "approved")} className="rounded-lg bg-[#082b5d] px-3 py-2 font-semibold text-white">Approve return</button>
+                        <button disabled={busy === String(row.id)} onClick={() => void changeReturn(row, "rejected")} className="rounded-lg border px-3 py-2">Reject</button>
                       </>
                     )}
-                    {r.status === "approved" && (
-                      <button
-                        disabled={busy === r.id}
-                        onClick={() => void changeReturn(r.id, "picked_up")}
-                        className="rounded-lg border px-3 py-2"
-                      >
-                        Confirm pickup
-                      </button>
+                    {row.status === "approved" && (
+                      <button disabled={busy === String(row.id)} onClick={() => void changeReturn(row, "refunded")} className="rounded-lg border px-3 py-2">Record refund</button>
                     )}
                   </div>
                 </div>
@@ -255,8 +253,7 @@ function AdminOrders() {
             </div>
           )}
           <p className="mt-4 text-[11px] text-slate-500">
-            Return approval can create a refund request. Do not mark payment refunds complete until
-            the payment provider confirms them.
+            Record a refund only after the payment provider confirms it.
           </p>
         </Panel>
       </div>

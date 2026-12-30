@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   PortalFrame,
   Panel,
@@ -15,6 +16,7 @@ type ProductRow = { id: string; name: string; price: number; status: string; cre
 type Category = { id: string; name: string };
 function VendorProducts() {
   const auth = usePortalRole("vendor");
+  const queryClient = useQueryClient();
   const [vendorId, setVendorId] = useState("");
   const [rows, setRows] = useState<ProductRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -51,6 +53,16 @@ function VendorProducts() {
     setSuccess("");
     const f = new FormData(event.currentTarget);
     const name = String(f.get("name")).trim();
+    const color = String(f.get("color")).trim();
+    const sizes = String(f.get("sizes"))
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (!name || !color || !sizes.length) {
+      setError("Enter a product name, color, and at least one size before submitting.");
+      setBusy(false);
+      return;
+    }
     const slug = `${name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
@@ -71,12 +83,6 @@ function VendorProducts() {
         .select("id")
         .single();
       if (e) throw e;
-      const sizes = String(f.get("sizes"))
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean);
-      if (!sizes.length) throw new Error("Add at least one size.");
-      const color = String(f.get("color")).trim();
       const image = String(f.get("image_url")).trim();
       const variants = sizes.map((size) => ({
         product_id: p.id,
@@ -120,7 +126,10 @@ function VendorProducts() {
   async function archive(p: ProductRow) {
     const { error: e } = await supabase.from("products").delete().eq("id", p.id);
     if (e) setError(e.message);
-    else await load();
+    else {
+      await queryClient.invalidateQueries({ queryKey: ["public", "products"] });
+      await load();
+    }
   }
   if (!auth.ready || !auth.allowed)
     return <main className="p-10 text-sm text-slate-500">Loading access…</main>;
@@ -151,10 +160,10 @@ function VendorProducts() {
         {open && (
           <form
             onSubmit={create}
-            className="mb-6 grid gap-3 rounded-xl bg-[#f6f8fb] p-4 sm:grid-cols-2"
+            className="mb-6 grid gap-3 rounded-xl bg-[#faf9f6] p-4 sm:grid-cols-2"
           >
             <label className="text-xs font-semibold">
-              Product name *
+              Product name <span className="text-rose-600">*</span>
               <input required minLength={2} name="name" className={`${fieldClass} mt-1`} />
             </label>
             <label className="text-xs font-semibold">
@@ -169,7 +178,7 @@ function VendorProducts() {
               </select>
             </label>
             <label className="text-xs font-semibold">
-              Price (₹) *
+              Price (₹) <span className="text-rose-600">*</span>
               <input required min="1" type="number" name="price" className={`${fieldClass} mt-1`} />
             </label>
             <label className="text-xs font-semibold">
@@ -186,14 +195,15 @@ function VendorProducts() {
               </select>
             </label>
             <label className="text-xs font-semibold">
-              Color *<input required name="color" className={`${fieldClass} mt-1`} />
+              Color <span className="text-rose-600">*</span>
+              <input required name="color" className={`${fieldClass} mt-1`} />
             </label>
             <label className="text-xs font-semibold">
-              Sizes (comma separated) *
+              Sizes (comma separated) <span className="text-rose-600">*</span>
               <input required name="sizes" placeholder="S, M, L" className={`${fieldClass} mt-1`} />
             </label>
             <label className="text-xs font-semibold">
-              Stock per size *
+              Stock per size <span className="text-rose-600">*</span>
               <input required min="0" type="number" name="stock" className={`${fieldClass} mt-1`} />
             </label>
             <label className="text-xs font-semibold sm:col-span-2">

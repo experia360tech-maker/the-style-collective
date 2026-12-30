@@ -132,6 +132,11 @@ function Checkout() {
   }
   async function order(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
+    if (!addressId) {
+      setError("Choose a delivery address before placing your order.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
@@ -178,7 +183,9 @@ function Checkout() {
           <form onSubmit={order} className="mt-5 grid gap-5 lg:grid-cols-[1fr_330px]">
             <div className="space-y-5">
               <section className="rounded-2xl border border-[#e3eaf3] bg-white p-5">
-                <h2 className="font-serif text-xl">Delivery address</h2>
+                <h2 className="font-serif text-xl">
+                  Delivery address <span className="text-rose-600">*</span>
+                </h2>
                 {addresses.length ? (
                   <div className="mt-3 space-y-2">
                     {addresses.map((a) => (
@@ -189,6 +196,7 @@ function Checkout() {
                         <input
                           type="radio"
                           name="address"
+                          required
                           checked={addressId === a.id}
                           onChange={() => setAddressId(a.id)}
                           className="accent-[#082b5d]"

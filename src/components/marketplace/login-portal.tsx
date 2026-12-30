@@ -111,14 +111,20 @@ export function LoginPortal({ role }: { role: PortalRole }) {
         return;
       }
 
-      if (role === "customer" || role === "admin") {
+      if (role === "customer" || role === "admin" || role === "vendor") {
         const session = await apiRequest<ApiAuthSession>("/api/v1/auth/login", {
           method: "POST",
-          body: JSON.stringify({ email, password, panel: role === "admin" ? "admin" : "website" }),
+          body: JSON.stringify({
+            email,
+            password,
+            panel: role === "admin" ? "admin" : role === "vendor" ? "vendor" : "website",
+          }),
         });
         const allowedRole = role === "admin"
           ? session.user.role === "super_admin" || session.user.role === "admin"
-          : session.user.role === "customer";
+          : role === "vendor"
+            ? session.user.role === "vendor"
+            : session.user.role === "customer";
         if (!allowedRole) {
           throw new Error(`This account does not have ${role} access.`);
         }
@@ -188,8 +194,8 @@ export function LoginPortal({ role }: { role: PortalRole }) {
             : info.modeTitle;
 
   return (
-    <main className="min-h-screen bg-[#f3f6fa] p-3 text-[#071b3b] sm:p-6">
-      <section className="mx-auto grid min-h-[min(760px,calc(100vh-24px))] max-w-6xl overflow-hidden rounded-3xl border border-[#e1e7ef] bg-white shadow-xl shadow-[#0a2d58]/10 lg:grid-cols-2">
+    <main className="min-h-screen bg-[#faf9f6] p-3 text-[#071b3b] sm:p-6">
+      <section className="mx-auto grid min-h-[min(760px,calc(100vh-24px))] max-w-6xl overflow-hidden rounded-3xl border border-[#e9e6df] bg-white shadow-xl shadow-[#0a2d58]/10 lg:grid-cols-2">
         <div
           className="login-visual relative min-h-52 overflow-hidden lg:min-h-[650px]"
           style={{ backgroundImage: `url("${info.image}")` }}
@@ -215,7 +221,7 @@ export function LoginPortal({ role }: { role: PortalRole }) {
 
         <div className="flex items-center justify-center px-5 py-7 sm:px-9 lg:px-12">
           <div className="w-full max-w-sm">
-            <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-[#e1e8f1] bg-[#f7f9fc] text-[#082b5d]">
+            <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-[#e9e6df] bg-[#f4f0e8] text-[#9b7441]">
               <Icon className="size-5" />
             </div>
             <h1 className="mt-3 text-center text-2xl font-bold tracking-tight">{title}</h1>

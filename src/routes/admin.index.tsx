@@ -90,12 +90,12 @@ function AdminHome() {
   if (!auth.ready || !auth.allowed)
     return <main className="p-10 text-sm text-slate-500">Loading admin access…</main>;
   const cards = [
-    ["Sales", inr(Number(stats?.kpis.sales?.value || 0))],
-    ["Orders", stats?.kpis.orders?.value ?? "—"],
-    ["Average order value", inr(Number(stats?.kpis.average_order_value?.value || 0))],
-    ["Items sold", stats?.kpis.items_sold?.value ?? "—"],
-    ["New customers", stats?.kpis.new_customers?.value ?? "—"],
-    ["New vendors", stats?.kpis.new_vendors?.value ?? "—"],
+    ["Sales", inr(Number(stats?.kpis["sales"]?.value || 0))],
+    ["Orders", stats?.kpis["orders"]?.value ?? "—"],
+    ["Average order value", inr(Number(stats?.kpis["average_order_value"]?.value || 0))],
+    ["Items sold", stats?.kpis["items_sold"]?.value ?? "—"],
+    ["New customers", stats?.kpis["new_customers"]?.value ?? "—"],
+    ["New vendors", stats?.kpis["new_vendors"]?.value ?? "—"],
   ];
   return (
     <PortalFrame
@@ -110,7 +110,7 @@ function AdminHome() {
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-[#e3eaf3] bg-white p-5">
+          <div key={label} className="rounded-2xl border border-[#e9e6df] bg-white p-5">
             <p className="text-xs font-medium text-slate-500">{label}</p>
             <p className="mt-2 font-serif text-3xl">{value}</p>
           </div>
@@ -127,7 +127,7 @@ function AdminHome() {
                   <div
                     key={day.date}
                     title={`${day.date}: ${inr(Number(day.sales))}, ${day.orders} orders`}
-                    className="min-w-0 flex-1 rounded-t-sm bg-[#2d6ab0] transition-opacity hover:opacity-70"
+                    className="min-w-0 flex-1 rounded-t-sm bg-[#b18a4d] transition-opacity hover:opacity-70"
                     style={{ height: `${height}%` }}
                   />
                 );
@@ -147,7 +147,7 @@ function AdminHome() {
           <div className="space-y-3">
             {Object.entries(stats?.order_status || {}).length ? (
               Object.entries(stats?.order_status || {}).map(([status, value]) => {
-                const total = Math.max(Number(stats?.kpis.orders?.value || 0), 1);
+                const total = Math.max(Number(stats?.kpis["orders"]?.value || 0), 1);
                 const percent = Math.round((Number(value) / total) * 100);
                 return (
                   <div key={status}>
@@ -159,7 +159,7 @@ function AdminHome() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-[#edf1f6]">
                       <div
-                        className="h-full rounded-full bg-[#2d6ab0]"
+                        className="h-full rounded-full bg-[#b18a4d]"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
@@ -193,16 +193,16 @@ function AdminHome() {
         </Panel>
         <Panel title="Marketplace controls">
           <div className="grid gap-2 sm:grid-cols-2">
-            <a className="rounded-xl bg-[#f4f7fb] p-4 text-sm font-semibold" href="/admin/vendors">
+            <a className="rounded-xl bg-[#f4f0e8] p-4 text-sm font-semibold hover:bg-[#efe6d8]" href="/admin/vendors">
               Review vendors →
             </a>
-            <a className="rounded-xl bg-[#f4f7fb] p-4 text-sm font-semibold" href="/admin/products">
+            <a className="rounded-xl bg-[#f4f0e8] p-4 text-sm font-semibold hover:bg-[#efe6d8]" href="/admin/products">
               Review products →
             </a>
-            <a className="rounded-xl bg-[#f4f7fb] p-4 text-sm font-semibold" href="/admin/orders">
+            <a className="rounded-xl bg-[#f4f0e8] p-4 text-sm font-semibold hover:bg-[#efe6d8]" href="/admin/orders">
               Manage orders →
             </a>
-            <a className="rounded-xl bg-[#f4f7fb] p-4 text-sm font-semibold" href="/account/orders">
+            <a className="rounded-xl bg-[#f4f0e8] p-4 text-sm font-semibold hover:bg-[#efe6d8]" href="/account/orders">
               Customer orders →
             </a>
           </div>

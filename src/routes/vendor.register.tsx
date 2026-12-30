@@ -35,6 +35,26 @@ function VendorRegistration() {
     setNotice("");
     try {
       const business = String(form.get("business") || "").trim();
+      const requiredValues = [
+        business,
+        String(form.get("owner") || "").trim(),
+        String(form.get("email") || "").trim(),
+        String(form.get("phone") || "").trim(),
+        String(form.get("city") || "").trim(),
+        String(form.get("state") || "").trim(),
+        String(form.get("address") || "").trim(),
+        String(form.get("pincode") || "").trim(),
+        String(form.get("gstin") || "").trim(),
+        String(form.get("pan") || "").trim(),
+        String(form.get("bank_name_on_account") || "").trim(),
+        String(form.get("account_number") || "").trim(),
+        String(form.get("ifsc") || "").trim(),
+        String(form.get("bank_name") || "").trim(),
+      ];
+      if (requiredValues.some((value) => !value)) {
+        setError("Complete each required field before submitting your application.");
+        return;
+      }
       const slug = `${business
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
@@ -229,7 +249,7 @@ function VendorRegistration() {
             <input required type="checkbox" className="mt-1 accent-[#082b5d]" />
             <span>
               I have read and accept the seller agreement and confirm these business and payout
-              details are accurate.
+              details are accurate. <span className="text-rose-600">*</span>
             </span>
           </label>
           {error && <Notice tone="error">{error}</Notice>}

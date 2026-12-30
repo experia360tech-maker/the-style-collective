@@ -157,6 +157,16 @@
 .storefront {
   color: #071b3b;
 }
+
+.portal-theme article,
+.portal-theme table td,
+.portal-theme table th,
+.portal-theme input,
+.portal-theme select,
+.portal-theme textarea {
+  border-color: #e9e6df;
+}
+
 .promo-bar {
   display: flex;
   min-height: 27px;

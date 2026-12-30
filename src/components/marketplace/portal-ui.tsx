@@ -1,10 +1,24 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowLeft, Bell, CircleUserRound, LayoutDashboard, LogOut, Store } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  Bell,
+  ChartNoAxesCombined,
+  CircleUserRound,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  RotateCcw,
+  Search,
+  Store,
+  X,
+} from "lucide-react";
+import { apiRequest } from "@/lib/api-client";
 import { supabase } from "@/integrations/supabase/client";
 import { clearApiAuthSession, getApiAuthSession } from "@/lib/api-auth";
-import { BrandLogo } from "@/components/marketplace/brand-logo";
 
 export function PortalFrame({
   title,
@@ -18,38 +32,154 @@ export function PortalFrame({
   role?: "Customer" | "Vendor" | "Admin";
 }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [identity, setIdentity] = useState<{ name: string; email: string }>({ name: role, email: "" });
   const [notifications, setNotifications] = useState<
     { id: string; title: string; body: string | null; link: string | null; is_read: boolean }[]
   >([]);
   const nav =
     role === "Vendor"
       ? ([
-          ["Overview", "/vendor", LayoutDashboard],
-          ["Products", "/vendor/products", Store],
-          ["Orders", "/vendor/orders", CircleUserRound],
-          ["Returns", "/vendor/returns", CircleUserRound],
+          ["Dashboard", "/vendor", LayoutDashboard],
+          ["Products", "/vendor/products", Package],
+          ["Orders", "/vendor/orders", ClipboardList],
+          ["Returns", "/vendor/returns", RotateCcw],
         ] as const)
       : role === "Admin"
         ? ([
-            ["Overview", "/admin", LayoutDashboard],
+            ["Dashboard", "/admin", LayoutDashboard],
             ["Vendors", "/admin/vendors", Store],
-            ["Products", "/admin/products", Store],
-            ["Orders", "/admin/orders", CircleUserRound],
+            ["Products", "/admin/products", Package],
+            ["Orders", "/admin/orders", ClipboardList],
           ] as const)
         : ([
             ["My account", "/account", CircleUserRound],
             ["Orders", "/account/orders", Store],
           ] as const);
+  const searchResults = search.trim()
+    ? nav.filter(([label]) => label.toLowerCase().includes(search.trim().toLowerCase()))
+    : [];
+
+  useEffect(() => {
+    const session = getApiAuthSession();
+    if (session) {
+      setIdentity({
+        name: session.user.full_name || role,
+        email: session.user.email,
+      });
+      return;
+    }
+    void supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        setIdentity({
+        name: data.user.user_metadata?.["full_name"] || role,
+          email: data.user.email || "",
+        });
+      }
+    });
+  }, [role]);
+
+  async function signOut() {
+    if (getApiAuthSession()) {
+      try {
+        await apiRequest("/api/v1/auth/logout", { method: "POST" });
+      } catch {
+        // Clear the local session even if the backend token has already expired.
+      }
+      clearApiAuthSession();
+    } else {
+      await supabase.auth.signOut();
+    }
+    window.location.assign(role === "Admin" ? "/admin/login" : role === "Vendor" ? "/vendor/login" : "/auth");
+  }
+
+  const sidebar = (
+    <>
+      <div className="border-b border-white/10 px-5 pb-7 pt-6">
+        <Link to="/" aria-label="Saraworld storefront" className="flex items-center gap-3">
+          <img src="/saraworld-mark.png" alt="" className="size-10 shrink-0 object-contain" />
+          <span className="min-w-0">
+            <span className="block truncate text-xl font-bold tracking-[.19em] text-white">SARAWORLD</span>
+            <span className="mt-1 block text-xs text-white/65">{role} Panel</span>
+          </span>
+        </Link>
+      </div>
+      <nav aria-label={`${role} navigation`} className="mt-7 space-y-1.5">
+        {nav.map(([label, href, Icon]) => (
+          <Link
+            key={href}
+            to={href}
+            activeOptions={{ exact: true }}
+            activeProps={{ className: "bg-[#b18a4d] text-white shadow-sm" }}
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+          >
+            <Icon className="size-5 shrink-0" />
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-auto border-t border-white/10 pt-5">
+        <Link to="/" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white">
+          <ArrowLeft className="size-4" /> Storefront
+        </Link>
+      </div>
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-[#f5f8fc] text-[#071b3b]">
-      <header className="border-b border-[#e1e8f1] bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <p className="hidden text-sm font-semibold sm:block">{role} Dashboard</p>
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link to="/" className="hidden items-center gap-1 text-xs text-slate-600 sm:flex">
-              <ArrowLeft className="size-3.5" /> Storefront
-            </Link>
-            <div className="relative">
+    <div className="portal-theme min-h-screen bg-[#faf9f6] text-[#071b3b] md:pl-[264px]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col bg-[#082b5d] px-4 pb-5 text-white md:flex">
+        {sidebar}
+      </aside>
+
+      <header className="sticky top-0 z-30 border-b border-[#e9e6df] bg-white">
+        <div className="flex min-h-[82px] items-center gap-4 px-4 sm:px-7 lg:px-10">
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="inline-flex size-10 items-center justify-center rounded-xl border border-[#dedbd3] text-[#071b3b] md:hidden"
+          >
+            {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+          <div className="relative hidden w-full max-w-[620px] sm:block">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#78818a]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={`Search ${role.toLowerCase()} sections...`}
+              aria-label={`Search ${role.toLowerCase()} sections`}
+              className="h-12 w-full rounded-xl border border-[#dedbd3] bg-white pl-12 pr-4 text-sm outline-none transition placeholder:text-[#92979c] focus:border-[#b18a4d] focus:ring-2 focus:ring-[#b18a4d]/15"
+            />
+            {searchResults.length > 0 && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-[#e9e6df] bg-white p-2 shadow-xl">
+                {searchResults.map(([label, href, Icon]) => (
+                  <Link
+                    key={href}
+                    to={href}
+                    onClick={() => setSearch("")}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-[#f4f0e8]"
+                  >
+                    <Icon className="size-4 text-[#9b7441]" /> {label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="ml-auto flex min-w-0 items-center gap-3 sm:gap-5">
+            <div className="hidden min-w-0 items-center gap-3 sm:flex">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#f0e6d6] font-semibold text-[#75502c]">
+                (identity.name.trim().charAt(0) || role.charAt(0)).toUpperCase()
+              </span>
+              <span className="min-w-0">
+                <span className="block max-w-44 truncate text-sm font-semibold text-[#071b3b]">{identity.name}</span>
+                <span className="block max-w-44 truncate text-xs text-[#7a7c7e]">{identity.email || `${role} account`}</span>
+              </span>
+            </div>
+            {role === "Customer" && <div className="relative">
               <button
                 aria-label="Notifications"
                 className="relative rounded-full p-2 text-slate-600 hover:bg-slate-50"
@@ -111,56 +241,43 @@ export function PortalFrame({
                   )}
                 </div>
               )}
-            </div>
-            <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex">
-              <span className="flex size-8 items-center justify-center rounded-full bg-[#eaf1fb] text-xs font-semibold text-[#082b5d]">
-                {role === "Admin" ? "A" : role === "Vendor" ? "V" : "C"}
-              </span>
-              <span className="text-[10px] font-semibold text-slate-700">{role}</span>
-            </div>
+            </div>}
             <button
-              className="flex items-center gap-1 text-xs text-slate-600"
-              onClick={async () => {
-                if (getApiAuthSession()) clearApiAuthSession();
-                else await supabase.auth.signOut();
-                window.location.assign("/auth");
-              }}
+              type="button"
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#082b5d] transition hover:bg-[#f4f0e8]"
+              onClick={() => void signOut()}
             >
-              <LogOut className="size-3.5" /> Sign out
+              <LogOut className="size-5" />
             </button>
           </div>
         </div>
       </header>
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 md:grid-cols-[210px_1fr] md:px-6">
-        <aside className="rounded-2xl bg-[#09264f] p-3 text-white shadow-lg shadow-[#09264f]/10 md:sticky md:top-24 md:h-fit md:min-h-[calc(100vh-7rem)]">
-          <div className="mb-5 border-b border-white/10 px-3 pb-4 pt-2">
-            <BrandLogo light />
-            <span className="mt-1 block text-[9px] text-white/60">{role} Portal</span>
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMobileMenuOpen(false)}>
+          <aside className="flex h-full w-[min(84vw,300px)] flex-col bg-[#082b5d] px-4 pb-5 text-white" onClick={(event) => event.stopPropagation()}>
+            {sidebar}
+          </aside>
+        </div>
+      )}
+      <main className="mx-auto max-w-[1680px] px-4 py-8 sm:px-7 lg:px-10 lg:py-10">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-[#9b654d]">Saraworld {role} workspace</p>
+            <h1 className="font-serif text-3xl font-semibold leading-tight text-[#071b3b] sm:text-4xl lg:text-5xl">{title}</h1>
+            {subtitle && <p className="mt-2 text-sm text-[#62676c] sm:text-base">{subtitle}</p>}
           </div>
-          <p className="px-3 pb-2 text-[9px] font-semibold uppercase tracking-[.18em] text-white/45">
-            Workspace
-          </p>
-          {nav.map(([label, href, Icon]) => (
-            <Link
-              key={href}
-              to={href}
-              activeOptions={{ exact: true }}
-              activeProps={{ className: "bg-[#1c528e] text-white shadow-sm" }}
-              className="mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
-            >
-              <Icon className="size-4" />
-              {label}
-            </Link>
-          ))}
-        </aside>
-        <main>
-          <div className="mb-5">
-            <h1 className="font-serif text-3xl">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
-          </div>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-2 border border-[#dedbd3] px-5 py-3 text-sm font-semibold text-[#071b3b] transition hover:border-[#b18a4d] hover:bg-white"
+          >
+            <ChartNoAxesCombined className="size-4" /> Refresh
+          </button>
+        </div>
           {children}
-        </main>
-      </div>
+      </main>
     </div>
   );
 }
@@ -175,7 +292,7 @@ export function Panel({
   action?: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#e3eaf3] bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-[#e9e6df] bg-white p-5 shadow-sm sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="font-serif text-xl">{title}</h2>
         {action}
@@ -206,6 +323,6 @@ export function Notice({
 }
 
 export const fieldClass =
-  "w-full rounded-xl border border-[#dbe3ed] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#4778b8] focus:ring-2 focus:ring-[#4778b8]/15";
+  "w-full rounded-xl border border-[#dedbd3] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#b18a4d] focus:ring-2 focus:ring-[#b18a4d]/15";
 export const primaryButton =
   "inline-flex items-center justify-center rounded-xl bg-[#082b5d] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#124a91] disabled:cursor-not-allowed disabled:opacity-50";

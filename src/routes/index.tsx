@@ -561,6 +561,9 @@ function Index() {
             src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=2000&q=90"
             alt="The new season, considered"
             className="absolute inset-0 size-full object-cover object-[center_38%]"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#c4dcf6]/90 via-[#c4dcf6]/50 to-transparent" />
           <div className="relative flex h-full items-center px-6 text-[#071b3b] sm:px-12 lg:px-20">
@@ -653,6 +656,8 @@ function Index() {
                   src={category.image}
                   alt={category.name}
                   className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white sm:bottom-4 sm:left-4">
@@ -949,7 +954,7 @@ function Index() {
             </p>
           </div>
           <form
-            className="flex w-full max-w-md border-b border-[#5b584f]"
+            className="w-full max-w-md border-b border-[#5b584f] text-left"
             onSubmit={(event) => {
               event.preventDefault();
               const form = event.currentTarget;
@@ -959,15 +964,21 @@ function Index() {
               }
             }}
           >
-            <input
-              type="email"
-              required
-              placeholder="Your email address"
-              className="w-full bg-transparent py-3 text-xs outline-none placeholder:text-[#77736a]"
-            />
-            <button className="px-2" type="submit" aria-label="Sign up">
-              <ArrowRight className="size-4" />
-            </button>
+            <label htmlFor="style-letter-email" className="block pt-2 text-[10px] font-semibold">
+              Email address <span className="text-rose-600">*</span>
+            </label>
+            <div className="flex">
+              <input
+                id="style-letter-email"
+                type="email"
+                required
+                placeholder="Your email address"
+                className="w-full bg-transparent py-3 text-xs outline-none placeholder:text-[#77736a]"
+              />
+              <button className="px-2" type="submit" aria-label="Sign up">
+                <ArrowRight className="size-4" />
+              </button>
+            </div>
           </form>
         </div>
       </section>

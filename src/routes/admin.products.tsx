@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { PortalFrame, Panel, Notice, primaryButton } from "@/components/marketplace/portal-ui";
 import { usePortalRole } from "@/components/marketplace/use-portal-role";
 import { apiRequest } from "@/lib/api-client";
@@ -18,6 +19,7 @@ type Product = {
 type ProductListResponse = { data: Product[] };
 function ProductReview() {
   const auth = usePortalRole("admin");
+  const queryClient = useQueryClient();
   const [rows, setRows] = useState<Product[]>([]);
   const [filter, setFilter] = useState("pending");
   const [error, setError] = useState("");
@@ -29,10 +31,12 @@ function ProductReview() {
       const params = new URLSearchParams({ per_page: "100" });
       if (filter !== "all") params.set("status", filter === "approved" ? "active" : filter);
       const response = await apiRequest<ProductListResponse>(`/api/v1/admin/products?${params}`);
-      setRows(response.data.map((product) => ({
-        ...product,
-        status: product.status === "active" ? "approved" : product.status,
-      })));
+      setRows(
+        response.data.map((product) => ({
+          ...product,
+          status: product.status === "active" ? "approved" : product.status,
+        })),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load submitted products.");
     } finally {
@@ -55,6 +59,7 @@ function ProductReview() {
           body: JSON.stringify({ reason }),
         });
       }
+      await queryClient.invalidateQueries({ queryKey: ["public", "products"] });
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update this product.");

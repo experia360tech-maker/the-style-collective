@@ -9,6 +9,11 @@ export type ApiAuthUser = {
   gender?: string | null;
   date_of_birth?: string | null;
   avatar?: string | null;
+  vendor_profile?: {
+    business_name?: string | null;
+    status?: string | null;
+    commission_rate?: number | string | null;
+  } | null;
 };
 
 export type ApiAuthSession = {
