@@ -22,6 +22,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { BrandLogo } from "@/components/marketplace/brand-logo";
 import { policyLinks } from "@/components/marketplace/policy-page";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -239,6 +240,9 @@ function Index() {
   const [quickView, setQuickView] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [allCategories, setAllCategories] = useState(categories);
 
   useEffect(() => {
     try {
@@ -331,6 +335,40 @@ function Index() {
     setQuickView(product);
     setSelectedSize(product.sizes[0] ?? "");
   };
+
+  async function exploreAllCategories() {
+    if (showAllCategories) {
+      setShowAllCategories(false);
+      setAllCategories(categories);
+      return;
+    }
+
+    setShowAllCategories(true);
+    setCategoriesLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("id,name")
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+
+      if (data?.length) {
+        setAllCategories(
+          data.map((item, index) => ({
+            name: item.name,
+            image:
+              categories.find((category) => category.name.toLowerCase() === item.name.toLowerCase())
+                ?.image || categories[index % categories.length]?.image || categories[0]!.image,
+          })),
+        );
+      }
+    } catch (error) {
+      console.error("Could not load all categories.", error);
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }
 
   const addToCart = (product: Product, size: string) => {
     setCart((current) => {
@@ -633,14 +671,15 @@ function Index() {
             <h2 className="font-serif text-2xl sm:text-3xl">Shop by Category</h2>
           </div>
           <button
-            onClick={() => document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" })}
+            onClick={() => void exploreAllCategories()}
             className="flex items-center gap-2 pb-1 text-[10px] font-semibold"
           >
-            Explore All Categories <ArrowRight className="size-3.5" />
+            {showAllCategories ? "Show Fewer Categories" : "Explore All Categories"}
+            <ArrowRight className={`size-3.5 transition-transform ${showAllCategories ? "rotate-90" : ""}`} />
           </button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-2.5">
-          {categories.map((category) => (
+          {allCategories.map((category) => (
             <Link
               key={category.name}
               to="/shop"
@@ -664,6 +703,9 @@ function Index() {
             </Link>
           ))}
         </div>
+        {categoriesLoading && (
+          <p className="mt-3 text-xs text-[#77736a]" role="status">Loading all categories…</p>
+        )}
       </section>
 
       <section className="new-arrivals mx-auto grid max-w-[1500px] gap-4 px-4 pb-8 sm:grid-cols-[220px_1fr] sm:px-7">
