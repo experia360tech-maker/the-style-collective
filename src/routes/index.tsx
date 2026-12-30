@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -1006,6 +1006,7 @@ function Index() {
               <a href="#footer">Shipping & returns</a>
               <a href="#footer">Contact us</a>
               <a href="#footer">FAQs</a>
+              <Link to="/privacy-policy">Privacy policy</Link>
             </div>
           </div>
           <div id="footer">
