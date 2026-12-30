@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { BrandLogo } from "@/components/marketplace/brand-logo";
+import { policyLinks } from "@/components/marketplace/policy-page";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -1003,10 +1004,9 @@ function Index() {
           <div>
             <h3 className="text-[10px] font-semibold tracking-[0.14em]">NEED A HAND?</h3>
             <div className="mt-3 flex flex-col gap-2 text-[11px] text-white/65">
-              <a href="#footer">Shipping & returns</a>
+              <Link to="/shipping-policy">Shipping policy</Link>
               <a href="#footer">Contact us</a>
               <a href="#footer">FAQs</a>
-              <Link to="/privacy-policy">Privacy policy</Link>
             </div>
           </div>
           <div id="footer">
@@ -1021,9 +1021,18 @@ function Index() {
             </p>
           </div>
         </div>
-        <div className="mx-auto mt-8 flex max-w-[1300px] flex-col justify-between gap-2 border-t border-white/15 pt-5 text-[9px] text-white/45 sm:flex-row">
-          <span>© 2026 Saraworld</span>
-          <span>Designed for more considered wardrobes.</span>
+        <div className="mx-auto mt-8 max-w-[1300px] border-t border-white/15 pt-5 text-[9px] text-white/45">
+          <nav aria-label="Store policies" className="mb-4 flex flex-wrap gap-x-5 gap-y-3 text-[10px] text-white/65">
+            {policyLinks.map((item) => (
+              <Link key={item.to} to={item.to} className="hover:text-white hover:underline">
+                {item.title}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex flex-col justify-between gap-2 sm:flex-row">
+            <span>© 2026 Saraworld</span>
+            <span>Designed for more considered wardrobes.</span>
+          </div>
         </div>
       </footer>
 
