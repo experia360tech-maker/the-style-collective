@@ -1,62 +1,54 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, Search, ShoppingBag } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { fieldClass, Notice, primaryButton } from "@/components/marketplace/portal-ui";
+import { Search, ShoppingBag } from "lucide-react";
 import { BrandLogo } from "@/components/marketplace/brand-logo";
+import { Notice, primaryButton } from "@/components/marketplace/portal-ui";
+import { apiRequest } from "@/lib/api-client";
+import { fetchCatalogCategories, fetchCatalogProducts } from "@/lib/catalog-api";
+import type { CatalogCategory } from "@/lib/catalog-api";
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (search: Record<string, unknown>) => {
-    const pageValue = Number(search["page"]);
+    const page = Number(search["page"]);
     return {
       q: typeof search["q"] === "string" ? search["q"].trim() : undefined,
       category: typeof search["category"] === "string" ? search["category"] : undefined,
-      sort:
-        search["sort"] === "price-low" || search["sort"] === "newest" ? search["sort"] : undefined,
-      page: Number.isFinite(pageValue) && pageValue > 1 ? Math.floor(pageValue) : undefined,
-    } as { q?: string; category?: string; sort?: "newest" | "price-low"; page?: number };
+      page: Number.isFinite(page) && page > 1 ? Math.floor(page) : undefined,
+      sort: search["sort"] === "price-asc" ? "price-asc" : "latest",
+    } as { q?: string; category?: string; page?: number; sort?: "latest" | "price-asc" };
   },
-  component: DatabaseShop,
+  component: ApiShop,
 });
-const PAGE_SIZE = 24;
-const PRODUCT_SELECT =
-  "id,name,slug,description,price,sale_price,gender,rating_avg,rating_count,vendors(business_name),brands(name),product_images(url,alt),product_variants(id,size,color,inventory(quantity))";
 
-type CatalogProduct = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  price: number;
-  sale_price: number | null;
-  gender: string;
-  rating_avg: number;
-  rating_count: number;
-  vendors: { business_name: string } | null;
-  brands: { name: string } | null;
-  product_images: { url: string; alt: string | null }[];
-  product_variants: {
-    id: string;
-    size: string;
-    color: string;
-    inventory: { quantity: number } | null;
-  }[];
-};
-function DatabaseShop() {
+const PAGE_SIZE = 24;
+const EMPTY_CATEGORIES: CatalogCategory[] = [];
+const money = (amount: number) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+function flattenCategories(categories: Awaited<ReturnType<typeof fetchCatalogCategories>>) {
+  return categories.flatMap((category) => [category, ...category.children]);
+}
+
+function ApiShop() {
   const routeSearch = Route.useSearch();
   const navigate = Route.useNavigate();
-  const category = routeSearch.category || "";
-  const sort = routeSearch.sort || "newest";
-  const page = routeSearch.page || 1;
-  const [search, setSearch] = useState(routeSearch.q || "");
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [search, setSearch] = useState(routeSearch.q ?? "");
+  const [busyProduct, setBusyProduct] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const page = routeSearch.page ?? 1;
 
   useEffect(() => {
-    if (search.trim() === (routeSearch.q || "")) return;
-    const timer = window.setTimeout(() => {
+    setSearch(routeSearch.q ?? "");
+  }, [routeSearch.q]);
+
+  useEffect(() => {
+    if (search.trim() === (routeSearch.q ?? "")) return;
+    const timeout = window.setTimeout(() => {
       void navigate({
         search: (previous) => {
           const next = { ...previous, page: 1 };
@@ -67,166 +59,80 @@ function DatabaseShop() {
         replace: true,
         resetScroll: false,
       });
-    }, 250);
-    return () => window.clearTimeout(timer);
+    }, 300);
+    return () => window.clearTimeout(timeout);
   }, [navigate, routeSearch.q, search]);
 
-  useEffect(() => {
-    setSearch(routeSearch.q || "");
-  }, [routeSearch.q]);
-
   const categoriesQuery = useQuery({
-    queryKey: ["public", "categories", "active"],
-    queryFn: async ({ signal }) => {
-      const { data, error: queryError } = await supabase
-        .from("categories")
-        .select("id,name")
-        .eq("is_active", true)
-        .order("name")
-        .abortSignal(signal);
-      if (queryError) throw queryError;
-      return data || [];
-    },
-    staleTime: 30 * 60 * 1000,
-    gcTime: 60 * 60 * 1000,
-    retry: 1,
+    queryKey: ["public", "catalog", "categories"],
+    queryFn: fetchCatalogCategories,
+    staleTime: 5 * 60 * 1000,
   });
-
-  const productsQuery = useQuery({
+  const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
+  const flatCategories = useMemo(() => flattenCategories(categories), [categories]);
+  const selectedCategory = flatCategories.find((category) =>
+    [category.id, category.slug, category.name].some(
+      (value) => value.toLowerCase() === (routeSearch.category ?? "").toLowerCase(),
+    ),
+  );
+  const activeRootCategory = selectedCategory?.parentId
+    ? flatCategories.find((category) => category.id === selectedCategory.parentId)
+    : selectedCategory;
+  const productQuery = useQuery({
     queryKey: [
       "public",
+      "catalog",
       "products",
-      "approved",
-      { category, search: routeSearch.q || "", sort, page },
+      {
+        page,
+        category: selectedCategory?.slug ?? routeSearch.category,
+        q: routeSearch.q ?? "",
+        sort: routeSearch.sort,
+      },
     ],
-    queryFn: async ({ signal }) => {
-      const first = (page - 1) * PAGE_SIZE;
-      const selectedCategory = categoriesQuery.data?.find(
-        (item) => item.id === category || item.name.toLowerCase() === category.toLowerCase(),
-      );
-      if (category && !selectedCategory) return { rows: [], count: 0 };
-      let query = supabase
-        .from("products")
-        .select(PRODUCT_SELECT, { count: "exact" })
-        .eq("status", "approved");
-      if (selectedCategory) query = query.eq("category_id", selectedCategory.id);
-      if (routeSearch.q) query = query.ilike("name", `%${routeSearch.q.replaceAll("%", "\\%")}%`);
-      query = query
-        .order(sort === "price-low" ? "price" : "created_at", {
-          ascending: sort === "price-low",
-        })
-        .range(first, first + PAGE_SIZE - 1)
-        .abortSignal(signal);
-      const { data, error: queryError, count } = await query;
-      if (queryError) throw queryError;
-      return {
-        rows: (data || []) as unknown as CatalogProduct[],
-        count: count || 0,
-      };
-    },
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    retry: 1,
-    refetchOnWindowFocus: true,
-    enabled: !category || categoriesQuery.isSuccess,
+    queryFn: () =>
+      fetchCatalogProducts({
+        page,
+        perPage: PAGE_SIZE,
+        ...(selectedCategory?.slug || routeSearch.category
+          ? { categorySlug: selectedCategory?.slug ?? routeSearch.category }
+          : {}),
+        ...(routeSearch.q ? { search: routeSearch.q } : {}),
+        sort: routeSearch.sort === "price-asc" ? "price_asc" : "latest",
+      }),
+    enabled: !routeSearch.category || categoriesQuery.isSuccess,
   });
+  const products = productQuery.data?.data ?? [];
+  const total = productQuery.data?.total ?? 0;
+  const lastPage = Math.max(1, productQuery.data?.lastPage ?? 1);
 
-  const rows = productsQuery.data?.rows || [];
-  const totalProducts = productsQuery.data?.count || 0;
-  const totalPages = Math.max(1, Math.ceil(totalProducts / PAGE_SIZE));
-  const categories = categoriesQuery.data || [];
-  async function add(product: CatalogProduct, variantId: string) {
-    setBusy(product.id);
-    setError("");
-    setMessage("");
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      window.location.assign("/auth");
-      return;
+  async function addToCart(productId: string, variantId?: string) {
+    setBusyProduct(productId);
+    setNotice(null);
+    try {
+      await apiRequest("/api/v1/cart/items", {
+        method: "POST",
+        body: JSON.stringify({ product_id: productId, variant_id: variantId ?? null, quantity: 1 }),
+      });
+      setNotice({ kind: "success", text: "Product added to your bag." });
+    } catch (cause) {
+      setNotice({
+        kind: "error",
+        text: cause instanceof Error ? cause.message : "Could not add this product.",
+      });
+    } finally {
+      setBusyProduct(null);
     }
-    const { data: existingCart, error: e } = await supabase
-      .from("carts")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (e) {
-      setError(e.message);
-      setBusy("");
-      return;
-    }
-    let cart = existingCart;
-    if (!cart) {
-      const result = await supabase
-        .from("carts")
-        .insert({ user_id: user.id })
-        .select("id")
-        .single();
-      if (result.error) {
-        setError(result.error.message);
-        setBusy("");
-        return;
-      }
-      cart = result.data;
-    }
-    const { data: existing, error: lookupError } = await supabase
-      .from("cart_items")
-      .select("id,quantity")
-      .eq("cart_id", cart.id)
-      .eq("variant_id", variantId)
-      .maybeSingle();
-    if (lookupError) {
-      setError(lookupError.message);
-      setBusy("");
-      return;
-    }
-    const stock =
-      product.product_variants.find((v) => v.id === variantId)?.inventory?.quantity || 0;
-    const nextQuantity = (existing?.quantity || 0) + 1;
-    if (nextQuantity > Math.min(10, stock)) {
-      setError(`Only ${stock} unit(s) are available for this variant.`);
-      setBusy("");
-      return;
-    }
-    const { error: ce } = await supabase
-      .from("cart_items")
-      .upsert(
-        { cart_id: cart.id, product_id: product.id, variant_id: variantId, quantity: nextQuantity },
-        { onConflict: "cart_id,variant_id" },
-      );
-    if (ce) setError(ce.message);
-    else setMessage(`${product.name} added to your bag.`);
-    setBusy("");
   }
-  async function wishlist(productId: string) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      window.location.assign("/auth");
-      return;
-    }
-    const { error: e } = await supabase
-      .from("wishlists")
-      .upsert({ user_id: user.id, product_id: productId }, { onConflict: "user_id,product_id" });
-    if (e) setError(e.message);
-    else setMessage("Saved to your wishlist.");
-  }
+
   return (
     <main className="min-h-screen bg-white text-[#071b3b]">
       <header className="border-b border-[#e3eaf3] bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <BrandLogo />
-          <div className="flex gap-3">
-            <Link to="/account" className="rounded-full border border-slate-200 px-3 py-2 text-xs">
-              Account
-            </Link>
-            <Link to="/checkout" className={`${primaryButton} !py-2`}>
-              <ShoppingBag className="mr-2 size-4" />
-              Checkout
-            </Link>
-          </div>
+          <Link to="/account" className="rounded-full border border-slate-200 px-3 py-2 text-xs">
+            Account
+          </Link>
         </div>
       </header>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -234,203 +140,245 @@ function DatabaseShop() {
           <div>
             <p className="text-[10px] font-semibold tracking-[.2em]">THE MARKETPLACE</p>
             <h1 className="mt-2 font-serif text-3xl">
-              {categories.find((item) => item.id === category || item.name.toLowerCase() === category.toLowerCase())
-                ?.name || "Shop all styles"}
+              {selectedCategory?.name ?? "Shop all styles"}
             </h1>
           </div>
           <label className="flex w-full max-w-sm items-center gap-2 rounded-full border border-slate-200 px-4">
             <Search className="size-4 text-slate-400" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search approved products"
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search products"
+              aria-label="Search products"
               className="h-10 flex-1 bg-transparent text-sm outline-none"
             />
           </label>
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button
-            onClick={() =>
-              void navigate({
-                search: (previous) => ({ ...previous, category: "", page: 1 }),
-                resetScroll: false,
-              })
-            }
-            className={`rounded-full px-3 py-2 text-xs ${!category ? "bg-[#082b5d] text-white" : "bg-[#f2f5f9]"}`}
-          >
-            All
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() =>
+
+        {categoriesQuery.isError && (
+          <div className="mt-4">
+            <Notice tone="error">{categoriesQuery.error.message}</Notice>
+          </div>
+        )}
+        {!categoriesQuery.isError && categories.length > 0 && (
+          <div className="mt-5 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  void navigate({
+                    search: (previous) => {
+                      const next = { ...previous, page: 1 };
+                      delete next.category;
+                      return next;
+                    },
+                    resetScroll: false,
+                  })
+                }
+                className={`rounded-full px-3 py-2 text-xs ${!selectedCategory ? "bg-[#082b5d] text-white" : "bg-[#f2f5f9]"}`}
+              >
+                All categories
+              </button>
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() =>
+                    void navigate({
+                      search: (previous) => ({ ...previous, category: category.id, page: 1 }),
+                      resetScroll: false,
+                    })
+                  }
+                  className={`rounded-full px-3 py-2 text-xs ${activeRootCategory?.id === category.id ? "bg-[#082b5d] text-white" : "bg-[#f2f5f9]"}`}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+            {activeRootCategory?.children.length ? (
+              <div className="flex flex-wrap gap-2 border-l-2 border-[#dbe5f2] pl-3">
+                {activeRootCategory.children.map((child) => (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() =>
+                      void navigate({
+                        search: (previous) => ({ ...previous, category: child.id, page: 1 }),
+                        resetScroll: false,
+                      })
+                    }
+                    className={`rounded-full px-3 py-1.5 text-[11px] ${selectedCategory?.id === child.id ? "bg-[#dce8f7] text-[#082b5d]" : "bg-slate-50 text-slate-600"}`}
+                  >
+                    {child.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        <div className="mt-5 flex justify-end">
+          <label className="text-xs text-slate-500">
+            Sort products{" "}
+            <select
+              value={routeSearch.sort}
+              onChange={(event) =>
                 void navigate({
-                  search: (previous) => ({ ...previous, category: c.id, page: 1 }),
+                  search: (previous) => ({
+                    ...previous,
+                    sort: event.target.value === "price-asc" ? "price-asc" : "latest",
+                    page: 1,
+                  }),
                   resetScroll: false,
                 })
               }
-              className={`rounded-full px-3 py-2 text-xs ${category === c.id || category.toLowerCase() === c.name.toLowerCase() ? "bg-[#082b5d] text-white" : "bg-[#f2f5f9]"}`}
+              className="ml-2 rounded-full border border-slate-200 px-3 py-2 text-xs text-[#071b3b]"
             >
-              {c.name}
-            </button>
-          ))}
-          <select
-            value={sort}
-            onChange={(event) =>
-              void navigate({
-                search: (previous) => ({
-                  ...previous,
-                  sort: event.target.value === "price-low" ? "price-low" : "newest",
-                  page: 1,
-                }),
-                resetScroll: false,
-              })
-            }
-            className="ml-auto rounded-full border border-slate-200 px-3 text-xs"
-          >
-            <option value="newest">Newest</option>
-            <option value="price-low">Price: low first</option>
-          </select>
+              <option value="latest">Latest</option>
+              <option value="price-asc">Price: low to high</option>
+            </select>
+          </label>
         </div>
-        {(error || message) && (
+
+        {notice && (
           <div className="mt-4">
-            <Notice tone={error ? "error" : "success"}>{error || message}</Notice>
+            <Notice tone={notice.kind}>{notice.text}</Notice>
           </div>
         )}
-        {productsQuery.isError && (
-          <div className="mt-4">
-            <Notice tone="error">
-              {productsQuery.error instanceof Error
-                ? productsQuery.error.message
-                : "Could not load approved products."}
-            </Notice>
+        {productQuery.isError ? (
+          <div className="mt-5">
+            <Notice tone="error">{productQuery.error.message}</Notice>
           </div>
-        )}
-        {productsQuery.isError ? null : productsQuery.isPending ? (
+        ) : productQuery.isPending ? (
           <div
             className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-            aria-label="Loading products"
             aria-busy="true"
+            aria-label="Loading products"
           >
             {Array.from({ length: 8 }, (_, index) => (
-              <div key={index} className="overflow-hidden rounded-xl border border-slate-100">
-                <div className="aspect-[4/5] animate-pulse bg-slate-100" />
+              <div
+                key={index}
+                className="animate-pulse overflow-hidden rounded-xl border border-slate-100"
+              >
+                <div className="aspect-[4/5] bg-slate-100" />
                 <div className="space-y-2 p-3">
-                  <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
-                  <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
-                  <div className="h-3 w-1/3 animate-pulse rounded bg-slate-100" />
+                  <div className="h-3 w-2/3 rounded bg-slate-100" />
+                  <div className="h-4 rounded bg-slate-100" />
+                  <div className="h-3 w-1/3 rounded bg-slate-100" />
                 </div>
               </div>
             ))}
           </div>
-        ) : !rows.length ? (
+        ) : !products.length ? (
           <div className="mt-8 rounded-2xl border border-dashed border-slate-300 py-16 text-center text-sm text-slate-500">
-            {routeSearch.q || category
-              ? "No matching approved products."
-              : "The marketplace catalog is waiting for approved vendor listings."}
+            No matching products found.
           </div>
         ) : (
           <>
             <p className="mt-5 text-xs text-slate-500" aria-live="polite">
-              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalProducts)} of{" "}
-              {totalProducts} products
-              {productsQuery.isFetching ? " · Updating…" : ""}
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}{" "}
+              products{productQuery.isFetching ? " · Updating…" : ""}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {rows.map((p, index) => {
-                const image = p.product_images[0];
-                const variant = p.product_variants.find((v) => (v.inventory?.quantity || 0) > 0);
+              {products.map((product) => {
+                const availableVariant = product.variants.find(
+                  (variant) => variant.stock === null || variant.stock > 0,
+                );
+                const inStock =
+                  product.stock === null ? Boolean(availableVariant) : product.stock > 0;
                 return (
                   <article
-                    key={p.id}
+                    key={product.id}
                     className="overflow-hidden rounded-xl border border-slate-100 bg-white"
                   >
                     <div className="relative aspect-[4/5] bg-[#eef2f7]">
-                      {image ? (
+                      {product.imageUrl && (
                         <img
-                          src={image.url}
-                          alt={image.alt || p.name}
+                          src={product.imageUrl}
+                          alt={product.name}
                           className="size-full object-cover"
-                          loading={index < 4 && page === 1 ? "eager" : "lazy"}
-                          fetchPriority={index === 0 && page === 1 ? "high" : "auto"}
+                          loading="lazy"
                           decoding="async"
                         />
-                      ) : (
-                        <div className="flex size-full items-center justify-center text-xs text-slate-400">
-                          Image coming soon
-                        </div>
                       )}
-                      <button
-                        onClick={() => void wishlist(p.id)}
-                        aria-label="Save to wishlist"
-                        className="absolute right-2 top-2 rounded-full bg-white p-2"
-                      >
-                        <Heart className="size-4" />
-                      </button>
+                      <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-[10px]">
+                        {inStock ? "In stock" : "Out of stock"}
+                      </span>
                     </div>
                     <div className="p-3">
                       <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        {p.brands?.name || p.vendors?.business_name}
+                        {product.brand || product.categoryName}
                       </p>
-                      <h2 className="mt-1 truncate text-sm font-medium">{p.name}</h2>
+                      <h2 className="mt-1 truncate text-sm font-medium" title={product.name}>
+                        {product.name}
+                      </h2>
                       <p className="mt-1 text-xs">
-                        ₹{Number(p.sale_price || p.price).toLocaleString("en-IN")}
-                        {p.sale_price && (
-                          <span className="ml-2 text-slate-400 line-through">
-                            ₹{Number(p.price).toLocaleString("en-IN")}
-                          </span>
-                        )}
+                        {money(product.price)}
+                        {product.compareAtPrice !== null &&
+                          product.compareAtPrice > product.price && (
+                            <span className="ml-2 text-slate-400 line-through">
+                              {money(product.compareAtPrice)}
+                            </span>
+                          )}
+                      </p>
+                      <p className="mt-1 line-clamp-2 min-h-8 text-[10px] leading-4 text-slate-500">
+                        {product.description}
                       </p>
                       <p className="mt-1 text-[10px] text-slate-500">
-                        ★ {Number(p.rating_avg).toFixed(1)} ({p.rating_count}) ·{" "}
-                        {variant ? `${variant.size} / ${variant.color}` : "Out of stock"}
+                        {product.stock === null
+                          ? "Availability confirmed at checkout"
+                          : `${product.stock} in stock`}
+                        {product.sizes.length ? ` · ${product.sizes.join(", ")}` : ""}
                       </p>
                       <button
-                        disabled={!variant || busy === p.id}
-                        onClick={() => variant && void add(p, variant.id)}
-                        className={`${primaryButton} mt-3 w-full !py-2 text-xs`}
+                        type="button"
+                        disabled={!inStock || busyProduct === product.id}
+                        onClick={() => void addToCart(product.id, availableVariant?.id)}
+                        className={`${primaryButton} mt-3 w-full !py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50`}
                       >
-                        {busy === p.id ? "Adding…" : variant ? "Add to bag" : "Unavailable"}
+                        <ShoppingBag className="mr-1 size-3.5" />
+                        {busyProduct === product.id
+                          ? "Adding…"
+                          : inStock
+                            ? "Add to bag"
+                            : "Unavailable"}
                       </button>
                     </div>
                   </article>
                 );
               })}
             </div>
-            {totalPages > 1 && (
+            {lastPage > 1 && (
               <nav
                 className="mt-6 flex items-center justify-center gap-3"
                 aria-label="Product pages"
               >
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={page <= 1 || productQuery.isFetching}
+                  onClick={() =>
                     void navigate({
-                      search: (previous) => ({ ...previous, page: Math.max(1, page - 1) }),
+                      search: (previous) => ({ ...previous, page: page - 1 }),
                       resetScroll: false,
-                    });
-                  }}
-                  disabled={page === 1 || productsQuery.isFetching}
-                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                    })
+                  }
+                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold disabled:opacity-50"
                 >
                   Previous
                 </button>
                 <span className="text-xs text-slate-500" aria-live="polite">
-                  Page {page} of {totalPages}
+                  Page {page} of {lastPage}
                 </span>
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={page >= lastPage || productQuery.isFetching}
+                  onClick={() =>
                     void navigate({
-                      search: (previous) => ({
-                        ...previous,
-                        page: Math.min(totalPages, page + 1),
-                      }),
+                      search: (previous) => ({ ...previous, page: page + 1 }),
                       resetScroll: false,
-                    });
-                  }}
-                  disabled={page >= totalPages || productsQuery.isFetching}
-                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                    })
+                  }
+                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold disabled:opacity-50"
                 >
                   Next
                 </button>

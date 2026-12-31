@@ -20,9 +20,17 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { BrandLogo } from "@/components/marketplace/brand-logo";
+import { Notice } from "@/components/marketplace/portal-ui";
 import { policyLinks } from "@/components/marketplace/policy-page";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchCatalogCategories,
+  fetchCatalogProducts,
+  type CatalogCategory,
+} from "@/lib/catalog-api";
+
+const EMPTY_CATEGORIES: CatalogCategory[] = [];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,10 +46,11 @@ export const Route = createFileRoute("/")({
 });
 
 type Product = {
-  id: number;
+  id: string;
   brand: string;
   name: string;
   category: string;
+  categoryId: string;
   price: number;
   originalPrice?: number;
   rating: number;
@@ -50,173 +59,15 @@ type Product = {
   image: string;
   colors: string[];
   sizes: string[];
+  stock: number | null;
 };
 
-type CartLine = { productId: number; size: string; quantity: number };
+type CartLine = { productId: string; size: string; quantity: number };
+type CategoryCard = { id: string; name: string; image: string };
 
-type Category = { id?: string; name: string; image: string | undefined };
-
-const categories: Category[] = [
-  {
-    name: "Women",
-    image:
-      "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=85",
-  },
-  {
-    name: "Men",
-    image:
-      "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=800&q=85",
-  },
-  {
-    name: "Footwear",
-    image:
-      "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=85",
-  },
-  {
-    name: "Bags",
-    image:
-      "https://images.unsplash.com/photo-1492707892479-7bc8d5a4ee93?auto=format&fit=crop&w=800&q=85",
-  },
-  {
-    name: "Jewellery",
-    image:
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=800&q=85",
-  },
-  {
-    name: "Accessories",
-    image:
-      "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=85",
-  },
-];
-
-const categoryNames = categories.map(({ name }) => name);
-const filters = ["All", ...categoryNames];
-
-const products: Product[] = [
-  {
-    id: 1,
-    brand: "NAMI STUDIO",
-    name: "Relaxed linen-blend blazer",
-    category: "Women",
-    price: 4890,
-    originalPrice: 6990,
-    rating: 4.8,
-    reviews: 124,
-    badge: "Bestseller",
-    image: `${import.meta.env.BASE_URL}products/blazer.webp`,
-    colors: ["#d0c0a9", "#252522", "#8d9c8b"],
-    sizes: ["XS", "S", "M", "L", "XL"],
-  },
-  {
-    id: 2,
-    brand: "ÉLAN",
-    name: "The silk column dress",
-    category: "Women",
-    price: 5490,
-    originalPrice: 7490,
-    rating: 4.7,
-    reviews: 86,
-    badge: "Just arrived",
-    image:
-      "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=85",
-    colors: ["#22201d", "#8c4340", "#d4c7b2"],
-    sizes: ["XS", "S", "M", "L"],
-  },
-  {
-    id: 3,
-    brand: "ATELIER NOIR",
-    name: "Italian leather penny loafers",
-    category: "Footwear",
-    price: 3790,
-    rating: 4.9,
-    reviews: 213,
-    badge: "Top rated",
-    image: `${import.meta.env.BASE_URL}products/loafers.webp`,
-    colors: ["#38271f", "#171717"],
-    sizes: ["36", "37", "38", "39", "40", "41"],
-  },
-  {
-    id: 4,
-    brand: "MUSE OBJECTS",
-    name: "Sculpted mini shoulder bag",
-    category: "Bags",
-    price: 2990,
-    originalPrice: 4490,
-    rating: 4.6,
-    reviews: 58,
-    badge: "Limited offer",
-    image: `${import.meta.env.BASE_URL}products/bag.webp`,
-    colors: ["#a15e48", "#201d1a", "#e7dfd1"],
-    sizes: ["One size"],
-  },
-  {
-    id: 5,
-    brand: "COMMON FORM",
-    name: "Everyday heavyweight cotton tee",
-    category: "Men",
-    price: 1490,
-    originalPrice: 1990,
-    rating: 4.5,
-    reviews: 92,
-    image:
-      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=85",
-    colors: ["#f1eee8", "#222222", "#7d8f81"],
-    sizes: ["S", "M", "L", "XL", "XXL"],
-  },
-  {
-    id: 6,
-    brand: "STUDIO SERA",
-    name: "Satin tie-front blouse",
-    category: "Women",
-    price: 2790,
-    rating: 4.7,
-    reviews: 46,
-    image: `${import.meta.env.BASE_URL}products/blouse.webp`,
-    colors: ["#d8c8b2", "#2c2625"],
-    sizes: ["XS", "S", "M", "L"],
-  },
-  {
-    id: 7,
-    brand: "FORM & FIELD",
-    name: "Pleated wide-leg trousers",
-    category: "Women",
-    price: 3290,
-    originalPrice: 4290,
-    rating: 4.6,
-    reviews: 71,
-    image: `${import.meta.env.BASE_URL}products/trousers.webp`,
-    colors: ["#c9b9a2", "#242321", "#7c8174"],
-    sizes: ["XS", "S", "M", "L", "XL"],
-  },
-  {
-    id: 8,
-    brand: "MUSE OBJECTS",
-    name: "Everyday gold vermeil hoops",
-    category: "Jewellery",
-    price: 1890,
-    rating: 4.8,
-    reviews: 167,
-    badge: "Customer favourite",
-    image: `${import.meta.env.BASE_URL}products/hoops.webp`,
-    colors: ["#c5a15c"],
-    sizes: ["One size"],
-  },
-  {
-    id: 9,
-    brand: "SOLSTICE STUDIO",
-    name: "Sculpted acetate sunglasses",
-    category: "Accessories",
-    price: 2490,
-    originalPrice: 3290,
-    rating: 4.7,
-    reviews: 64,
-    badge: "Just arrived",
-    image:
-      "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=85",
-    colors: ["#111827", "#77634a"],
-    sizes: ["One size"],
-  },
-];
+function flattenCategories(categories: CatalogCategory[]): CatalogCategory[] {
+  return categories.flatMap((category) => [category, ...category.children]);
+}
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -226,6 +77,7 @@ const money = (amount: number) =>
   }).format(amount);
 
 function Index() {
+  const navigate = Route.useNavigate();
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
@@ -233,15 +85,54 @@ function Index() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [drawer, setDrawer] = useState<"cart" | "wishlist" | null>(null);
-  const [wishlist, setWishlist] = useState<number[]>([]);
+  const [wishlist, setWishlist] = useState<string[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [savedDataLoaded, setSavedDataLoaded] = useState(false);
   const [quickView, setQuickView] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const [categoriesLoading, setCategoriesLoading] = useState(false);
-  const [allCategories, setAllCategories] = useState(categories);
+  const categoriesQuery = useQuery({
+    queryKey: ["public", "catalog", "categories"],
+    queryFn: fetchCatalogCategories,
+    staleTime: 5 * 60 * 1000,
+  });
+  const productsQuery = useQuery({
+    queryKey: ["public", "catalog", "home-products"],
+    queryFn: () => fetchCatalogProducts({ page: 1, perPage: 24, sort: "latest" }),
+    staleTime: 2 * 60 * 1000,
+  });
+  const products = useMemo(
+    () =>
+      (productsQuery.data?.data ?? []).map((item): Product => ({
+        id: item.id,
+        brand: item.brand,
+        name: item.name,
+        category: item.categoryName,
+        categoryId: item.categoryId ?? "",
+        price: item.price,
+        ...(item.compareAtPrice !== null ? { originalPrice: item.compareAtPrice } : {}),
+        rating: item.rating ?? 0,
+        reviews: item.ratingCount,
+        image: item.imageUrl ?? "",
+        colors: item.colors,
+        sizes: item.sizes,
+        stock: item.stock,
+      })),
+    [productsQuery.data],
+  );
+  const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
+  const allCategories = useMemo(() => {
+    const visible = showAllCategories ? flattenCategories(categories) : categories;
+    return visible.map((category): CategoryCard => ({
+      id: category.id,
+      name: category.name,
+      image:
+        category.imageUrl ??
+        products.find((product) => product.categoryId === category.id)?.image ??
+        "",
+    }));
+  }, [categories, products, showAllCategories]);
 
   useEffect(() => {
     try {
@@ -256,8 +147,7 @@ function Index() {
                 typeof line === "object" &&
                 line !== null &&
                 "productId" in line &&
-                typeof line.productId === "number" &&
-                products.some((product) => product.id === line.productId) &&
+                typeof line.productId === "string" &&
                 "size" in line &&
                 typeof line.size === "string" &&
                 "quantity" in line &&
@@ -271,12 +161,7 @@ function Index() {
       if (savedWishlist) {
         const parsed: unknown = JSON.parse(savedWishlist);
         if (Array.isArray(parsed)) {
-          setWishlist(
-            parsed.filter(
-              (id): id is number =>
-                typeof id === "number" && products.some((product) => product.id === id),
-            ),
-          );
+          setWishlist(parsed.filter((id): id is string => typeof id === "string"));
         }
       }
     } catch (error) {
@@ -311,7 +196,7 @@ function Index() {
         `${product.name} ${product.brand} ${product.category}`
           .toLowerCase()
           .includes(query.trim().toLowerCase());
-      const matchesCategory = activeCategory === "All" || product.category === activeCategory;
+      const matchesCategory = activeCategory === "All" || product.categoryId === activeCategory;
       return matchesQuery && matchesCategory && product.price <= maxPrice;
     });
 
@@ -319,10 +204,10 @@ function Index() {
       if (sortBy === "price-low") return a.price - b.price;
       if (sortBy === "price-high") return b.price - a.price;
       if (sortBy === "rating") return b.rating - a.rating;
-      if (sortBy === "newest") return b.id - a.id;
-      return a.id - b.id;
+      if (sortBy === "newest" || sortBy === "featured") return 0;
+      return a.id.localeCompare(b.id);
     });
-  }, [activeCategory, maxPrice, query, sortBy]);
+  }, [activeCategory, maxPrice, products, query, sortBy]);
 
   const cartCount = cart.reduce((total, line) => total + line.quantity, 0);
   const cartSubtotal = cart.reduce((total, line) => {
@@ -335,39 +220,8 @@ function Index() {
     setSelectedSize(product.sizes[0] ?? "");
   };
 
-  async function exploreAllCategories() {
-    if (showAllCategories) {
-      setShowAllCategories(false);
-      setAllCategories(categories);
-      return;
-    }
-
-    setShowAllCategories(true);
-    setCategoriesLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("id,name")
-        .eq("is_active", true)
-        .order("name");
-      if (error) throw error;
-
-      if (data?.length) {
-        setAllCategories(
-          data.map((item) => ({
-            id: item.id,
-            name: item.name,
-            image:
-              categories.find((category) => category.name.toLowerCase() === item.name.toLowerCase())
-                ?.image,
-          })),
-        );
-      }
-    } catch (error) {
-      console.error("Could not load all categories.", error);
-    } finally {
-      setCategoriesLoading(false);
-    }
+  function exploreAllCategories() {
+    setShowAllCategories((current) => !current);
   }
 
   const addToCart = (product: Product, size: string) => {
@@ -385,7 +239,7 @@ function Index() {
     setDrawer("cart");
   };
 
-  const changeQuantity = (productId: number, size: string, amount: number) => {
+  const changeQuantity = (productId: string, size: string, amount: number) => {
     setCart((current) =>
       current
         .map((line) =>
@@ -397,7 +251,7 @@ function Index() {
     );
   };
 
-  const toggleWishlist = (id: number) => {
+  const toggleWishlist = (id: string) => {
     setWishlist((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
@@ -439,20 +293,15 @@ function Index() {
           <BrandLogo className="shrink-0" />
 
           <nav className="hidden items-center gap-6 pl-4 text-[12px] font-semibold xl:flex">
-            {[...categoryNames, "Sale"].map((item) => (
+            {categories.map((category) => (
               <button
-                key={item}
+                key={category.id}
                 onClick={() => {
-                  setActiveCategory(item === "Sale" ? "All" : item);
-                  document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+                  void navigate({ to: "/shop", search: { category: category.id } });
                 }}
-                className={
-                  item === "Sale"
-                    ? "rounded-full bg-[#e5efff] px-3 py-1.5 text-[#064a9e]"
-                    : "transition-colors hover:text-[#1760b5]"
-                }
+                className="transition-colors hover:text-[#1760b5]"
               >
-                {item}
+                {category.name}
               </button>
             ))}
           </nav>
@@ -474,7 +323,7 @@ function Index() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     setSearchFocused(false);
-                    document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+                    void navigate({ to: "/shop", search: query.trim() ? { q: query.trim() } : {} });
                   }
                 }}
                 placeholder="Search styles, labels and more"
@@ -493,12 +342,12 @@ function Index() {
                     <button
                       key={product.id}
                       onMouseDown={() => {
-                        setQuery(product.name);
-                        document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+                        setSearchFocused(false);
+                        void navigate({ to: "/shop", search: { q: product.name } });
                       }}
                       className="flex w-full items-center gap-3 p-2 text-left hover:bg-[#f7f5f0]"
                     >
-                      <img src={product.image} alt="" className="size-10 object-contain" />
+                      <img src={product.image} alt="" className="size-10 object-cover" />
                       <span>
                         <span className="block text-xs font-medium">{product.name}</span>
                         <span className="mt-1 block text-[10px] text-[#77736a]">
@@ -550,16 +399,24 @@ function Index() {
           </div>
         </div>
         <div className="flex gap-5 overflow-x-auto border-t border-[#eef1f5] px-4 py-2.5 text-[10px] font-medium md:hidden">
-          {filters.map((item) => (
+          <button
+            key="all"
+            onClick={() => {
+              void navigate({ to: "/shop" });
+            }}
+            className={`shrink-0 ${activeCategory === "All" ? "text-[#7e644a]" : "text-[#68665f]"}`}
+          >
+            All
+          </button>
+          {categories.map((category) => (
             <button
-              key={item}
+              key={category.id}
               onClick={() => {
-                setActiveCategory(item);
-                document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+                void navigate({ to: "/shop", search: { category: category.id } });
               }}
-              className={`shrink-0 ${activeCategory === item ? "text-[#7e644a]" : "text-[#68665f]"}`}
+              className={`shrink-0 ${activeCategory === category.id ? "text-[#7e644a]" : "text-[#68665f]"}`}
             >
-              {item}
+              {category.name}
             </button>
           ))}
         </div>
@@ -574,17 +431,26 @@ function Index() {
             </button>
           </div>
           <nav className="mt-10 flex flex-col gap-6 font-serif text-3xl">
-            {filters.map((item) => (
+            <button
+              key="all"
+              className="text-left"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                void navigate({ to: "/shop" });
+              }}
+            >
+              All
+            </button>
+            {categories.map((category) => (
               <button
-                key={item}
+                key={category.id}
                 className="text-left"
                 onClick={() => {
-                  setActiveCategory(item);
                   setMobileMenuOpen(false);
-                  document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+                  void navigate({ to: "/shop", search: { category: category.id } });
                 }}
               >
-                {item}
+                {category.name}
               </button>
             ))}
           </nav>
@@ -681,8 +547,13 @@ function Index() {
           </button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-2.5">
-          {allCategories.map((category) => {
-            const tile = (
+          {allCategories.map((category) => (
+            <Link
+              key={category.id}
+              to="/shop"
+              search={{ category: category.id }}
+              className="group text-left"
+            >
               <div className="relative aspect-[1/1.08] overflow-hidden rounded-xl bg-[#ebe8e1]">
                 {category.image && (
                   <img
@@ -699,35 +570,17 @@ function Index() {
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </div>
-            );
-            return category.id ? (
-              <Link
-                key={category.id}
-                to="/shop"
-                search={{ category: category.id }}
-                className="group text-left"
-              >
-                {tile}
-              </Link>
-            ) : (
-              <button
-                key={category.name}
-                className="group text-left"
-                onClick={() => {
-                  setQuery("");
-                  setMaxPrice(10000);
-                  setActiveCategory(category.name);
-                  document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                {tile}
-              </button>
-            );
-          })}
+            </Link>
+          ))}
         </div>
-        {categoriesLoading && (
+        {categoriesQuery.isPending && (
           <p className="mt-3 text-xs text-[#77736a]" role="status">
-            Loading all categories…
+            Loading categories…
+          </p>
+        )}
+        {categoriesQuery.isError && (
+          <p className="mt-3 text-xs text-rose-700" role="alert">
+            {categoriesQuery.error.message}
           </p>
         )}
       </section>
@@ -753,22 +606,22 @@ function Index() {
           </a>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
-          {[products[1], products[5], products[4]]
-            .filter((product): product is Product => Boolean(product))
-            .map((product) => (
-              <button
-                key={product.id}
-                onClick={() => openQuickView(product)}
-                className="overflow-hidden rounded-xl bg-[#eaf0f7]"
-              >
+          {products.slice(0, 3).map((product) => (
+            <button
+              key={product.id}
+              onClick={() => openQuickView(product)}
+              className="overflow-hidden rounded-xl bg-[#eaf0f7]"
+            >
+              {product.image && (
                 <img
                   src={product.image}
                   alt={product.name}
                   loading="lazy"
-                  className="aspect-[1.25/1] size-full object-contain transition-transform duration-500 hover:scale-105"
+                  className="aspect-[1.25/1] size-full object-cover transition-transform duration-500 hover:scale-105"
                 />
-              </button>
-            ))}
+              )}
+            </button>
+          ))}
         </div>
       </section>
 
@@ -813,24 +666,32 @@ function Index() {
                   <ChevronDown className="size-3.5" />
                 </div>
                 <div className="space-y-2.5">
-                  {filters.map((item) => (
+                  <label className="flex cursor-pointer items-center gap-2.5 text-[11px]">
+                    <input
+                      type="radio"
+                      name="category"
+                      checked={activeCategory === "All"}
+                      onChange={() => setActiveCategory("All")}
+                      className="accent-[#26382f]"
+                    />
+                    All categories
+                    <span className="ml-auto text-[10px] text-[#99958d]">
+                      {productsQuery.data?.total ?? products.length}
+                    </span>
+                  </label>
+                  {categories.map((category) => (
                     <label
-                      key={item}
+                      key={category.id}
                       className="flex cursor-pointer items-center gap-2.5 text-[11px]"
                     >
                       <input
                         type="radio"
                         name="category"
-                        checked={activeCategory === item}
-                        onChange={() => setActiveCategory(item)}
+                        checked={activeCategory === category.id}
+                        onChange={() => setActiveCategory(category.id)}
                         className="accent-[#26382f]"
                       />
-                      {item}
-                      <span className="ml-auto text-[10px] text-[#99958d]">
-                        {item === "All"
-                          ? products.length
-                          : products.filter((product) => product.category === item).length}
-                      </span>
+                      {category.name}
                     </label>
                   ))}
                 </div>
@@ -868,7 +729,11 @@ function Index() {
             </aside>
 
             <div>
-              {visibleProducts.length ? (
+              {productsQuery.isError ? (
+                <Notice tone="error">{productsQuery.error.message}</Notice>
+              ) : productsQuery.isPending ? (
+                <p className="py-14 text-center text-sm text-slate-500">Loading catalog…</p>
+              ) : visibleProducts.length ? (
                 <div className="product-grid grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-3 xl:grid-cols-5">
                   {visibleProducts.map((product) => {
                     const isWishlisted = wishlist.includes(product.id);
@@ -880,12 +745,18 @@ function Index() {
                             onClick={() => openQuickView(product)}
                             aria-label={`Quick view ${product.name}`}
                           >
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              loading="lazy"
-                              className="size-full object-contain transition-transform duration-700 group-hover:scale-[1.035]"
-                            />
+                            {product.image ? (
+                              <img
+                                src={product.image}
+                                alt={product.name}
+                                loading="lazy"
+                                className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
+                              />
+                            ) : (
+                              <span className="flex size-full items-center justify-center text-xs text-slate-400">
+                                Image unavailable
+                              </span>
+                            )}
                           </button>
                           {product.badge && (
                             <span className="absolute left-2 top-2 bg-[#faf9f6] px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.08em] sm:left-3 sm:top-3">
@@ -902,10 +773,11 @@ function Index() {
                             />
                           </button>
                           <button
+                            disabled={product.stock === 0}
                             onClick={() => openQuickView(product)}
-                            className="absolute bottom-0 left-0 right-0 hidden translate-y-full bg-white/95 py-3 text-[9px] font-semibold tracking-[0.12em] transition-transform group-hover:translate-y-0 sm:block"
+                            className="absolute bottom-0 left-0 right-0 hidden translate-y-full bg-white/95 py-3 text-[9px] font-semibold tracking-[0.12em] transition-transform group-hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 sm:block"
                           >
-                            QUICK ADD
+                            {product.stock === 0 ? "SOLD OUT" : "QUICK ADD"}
                           </button>
                         </div>
                         <button
@@ -937,6 +809,13 @@ function Index() {
                           <span className="font-medium text-[#302f2b]">{product.rating}</span>
                           <span>({product.reviews})</span>
                         </div>
+                        <p className="mt-1 text-[9px] text-slate-500">
+                          {product.stock === null
+                            ? "Availability checked at checkout"
+                            : product.stock > 0
+                              ? `${product.stock} in stock`
+                              : "Out of stock"}
+                        </p>
                       </article>
                     );
                   })}
@@ -978,7 +857,9 @@ function Index() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#c8dcf2]/95 via-[#c8dcf2]/60 to-transparent" />
           <div className="absolute bottom-5 left-6 text-[#071b3b] sm:bottom-6 sm:left-8">
-            <p className="text-[9px] font-semibold tracking-[0.2em]">THE WOMEN'S EDIT</p>
+            <p className="text-[9px] font-semibold tracking-[0.2em]">
+              {categories[0]?.name.toUpperCase() ?? "THE EDIT"}
+            </p>
             <h2 className="mt-1 font-serif text-2xl sm:text-3xl">City in Bloom</h2>
             <span className="mt-3 inline-flex items-center gap-2 text-[10px] font-semibold">
               EXPLORE THE EDIT <ArrowRight className="size-3.5" />
@@ -997,7 +878,9 @@ function Index() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#dbe5f1]/95 via-[#dbe5f1]/55 to-transparent" />
           <div className="absolute bottom-5 left-6 text-[#071b3b] sm:bottom-6 sm:left-8">
-            <p className="text-[9px] font-semibold tracking-[0.2em]">THE MEN’S EDIT</p>
+            <p className="text-[9px] font-semibold tracking-[0.2em]">
+              {categories[1]?.name.toUpperCase() ?? "NEW SEASON"}
+            </p>
             <h2 className="mt-2 font-serif text-3xl sm:text-4xl">After hours</h2>
             <span className="mt-3 inline-flex items-center gap-2 text-[10px] font-semibold">
               FIND YOUR LOOK <ArrowRight className="size-3.5" />
@@ -1136,7 +1019,7 @@ function Index() {
                             <img
                               src={product.image}
                               alt={product.name}
-                              className="h-32 w-24 object-contain"
+                              className="h-32 w-24 object-cover"
                             />
                             <div className="flex min-w-0 flex-1 flex-col">
                               <p className="text-[9px] font-semibold tracking-[0.12em] text-[#77736a]">
@@ -1225,7 +1108,7 @@ function Index() {
                             <img
                               src={product.image}
                               alt={product.name}
-                              className="h-32 w-24 object-contain"
+                              className="h-32 w-24 object-cover"
                             />
                           </button>
                           <div className="flex flex-1 flex-col">
@@ -1283,7 +1166,7 @@ function Index() {
             <img
               src={quickView.image}
               alt={quickView.name}
-              className="h-72 w-full object-contain sm:h-full sm:min-h-[480px]"
+              className="h-72 w-full object-cover sm:h-full sm:min-h-[480px]"
             />
             <div className="flex flex-col p-5 sm:p-8">
               <p className="text-[10px] font-semibold tracking-[0.16em] text-[#77736a]">
@@ -1339,10 +1222,11 @@ function Index() {
               </div>
               <button
                 onClick={() => addToCart(quickView, selectedSize)}
-                disabled={!selectedSize}
+                disabled={!selectedSize || quickView.stock === 0}
                 className="mt-8 flex items-center justify-center gap-2 bg-[#26382f] py-4 text-[10px] font-semibold tracking-[0.12em] text-white disabled:opacity-50"
               >
-                <ShoppingBag className="size-4" /> ADD TO BAG
+                <ShoppingBag className="size-4" />{" "}
+                {quickView.stock === 0 ? "SOLD OUT" : "ADD TO BAG"}
               </button>
               <button
                 onClick={() => toggleWishlist(quickView.id)}

@@ -1,9 +1,8 @@
 import { getApiAuthSession } from "@/lib/api-auth";
 
 const configuredApiBaseUrl = import.meta.env["VITE_API_BASE_URL"];
-const apiBaseUrl = configuredApiBaseUrl !== undefined
-  ? configuredApiBaseUrl.replace(/\/+$/, "")
-  : import.meta.env.DEV ? "" : undefined;
+const apiBaseUrl =
+  configuredApiBaseUrl !== undefined ? configuredApiBaseUrl.replace(/\/+$/, "") : "";
 
 export class ApiError extends Error {
   constructor(
@@ -17,9 +16,6 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (apiBaseUrl === undefined) {
-    throw new ApiError("VITE_API_BASE_URL is not configured.", 0);
-  }
   if (!path.startsWith("/")) {
     throw new ApiError("API paths must start with a slash.", 0);
   }
