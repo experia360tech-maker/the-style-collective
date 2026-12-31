@@ -54,7 +54,9 @@ type Product = {
 
 type CartLine = { productId: number; size: string; quantity: number };
 
-const categories = [
+type Category = { id?: string; name: string; image: string | undefined };
+
+const categories: Category[] = [
   {
     name: "Women",
     image:
@@ -87,6 +89,9 @@ const categories = [
   },
 ];
 
+const categoryNames = categories.map(({ name }) => name);
+const filters = ["All", ...categoryNames];
+
 const products: Product[] = [
   {
     id: 1,
@@ -98,8 +103,7 @@ const products: Product[] = [
     rating: 4.8,
     reviews: 124,
     badge: "Bestseller",
-    image:
-      "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=800&q=85",
+    image: `${import.meta.env.BASE_URL}products/blazer.webp`,
     colors: ["#d0c0a9", "#252522", "#8d9c8b"],
     sizes: ["XS", "S", "M", "L", "XL"],
   },
@@ -127,8 +131,7 @@ const products: Product[] = [
     rating: 4.9,
     reviews: 213,
     badge: "Top rated",
-    image:
-      "https://images.unsplash.com/photo-1614252369475-531eba835eb1?auto=format&fit=crop&w=800&q=85",
+    image: `${import.meta.env.BASE_URL}products/loafers.webp`,
     colors: ["#38271f", "#171717"],
     sizes: ["36", "37", "38", "39", "40", "41"],
   },
@@ -142,8 +145,7 @@ const products: Product[] = [
     rating: 4.6,
     reviews: 58,
     badge: "Limited offer",
-    image:
-      "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=85",
+    image: `${import.meta.env.BASE_URL}products/bag.webp`,
     colors: ["#a15e48", "#201d1a", "#e7dfd1"],
     sizes: ["One size"],
   },
@@ -169,8 +171,7 @@ const products: Product[] = [
     price: 2790,
     rating: 4.7,
     reviews: 46,
-    image:
-      "https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=800&q=85",
+    image: `${import.meta.env.BASE_URL}products/blouse.webp`,
     colors: ["#d8c8b2", "#2c2625"],
     sizes: ["XS", "S", "M", "L"],
   },
@@ -183,8 +184,7 @@ const products: Product[] = [
     originalPrice: 4290,
     rating: 4.6,
     reviews: 71,
-    image:
-      "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=85",
+    image: `${import.meta.env.BASE_URL}products/trousers.webp`,
     colors: ["#c9b9a2", "#242321", "#7c8174"],
     sizes: ["XS", "S", "M", "L", "XL"],
   },
@@ -197,8 +197,7 @@ const products: Product[] = [
     rating: 4.8,
     reviews: 167,
     badge: "Customer favourite",
-    image:
-      "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=85",
+    image: `${import.meta.env.BASE_URL}products/hoops.webp`,
     colors: ["#c5a15c"],
     sizes: ["One size"],
   },
@@ -355,11 +354,12 @@ function Index() {
 
       if (data?.length) {
         setAllCategories(
-          data.map((item, index) => ({
+          data.map((item) => ({
+            id: item.id,
             name: item.name,
             image:
               categories.find((category) => category.name.toLowerCase() === item.name.toLowerCase())
-                ?.image || categories[index % categories.length]?.image || categories[0]!.image,
+                ?.image,
           })),
         );
       }
@@ -439,7 +439,7 @@ function Index() {
           <BrandLogo className="shrink-0" />
 
           <nav className="hidden items-center gap-6 pl-4 text-[12px] font-semibold xl:flex">
-            {["Women", "Men", "Footwear", "Bags", "Jewellery", "Sale"].map((item) => (
+            {[...categoryNames, "Sale"].map((item) => (
               <button
                 key={item}
                 onClick={() => {
@@ -498,7 +498,7 @@ function Index() {
                       }}
                       className="flex w-full items-center gap-3 p-2 text-left hover:bg-[#f7f5f0]"
                     >
-                      <img src={product.image} alt="" className="size-10 object-cover" />
+                      <img src={product.image} alt="" className="size-10 object-contain" />
                       <span>
                         <span className="block text-xs font-medium">{product.name}</span>
                         <span className="mt-1 block text-[10px] text-[#77736a]">
@@ -550,7 +550,7 @@ function Index() {
           </div>
         </div>
         <div className="flex gap-5 overflow-x-auto border-t border-[#eef1f5] px-4 py-2.5 text-[10px] font-medium md:hidden">
-          {["All", "Women", "Men", "Footwear", "Bags", "Jewellery"].map((item) => (
+          {filters.map((item) => (
             <button
               key={item}
               onClick={() => {
@@ -574,7 +574,7 @@ function Index() {
             </button>
           </div>
           <nav className="mt-10 flex flex-col gap-6 font-serif text-3xl">
-            {["All", "Women", "Men", "Footwear", "Bags", "Jewellery"].map((item) => (
+            {filters.map((item) => (
               <button
                 key={item}
                 className="text-left"
@@ -675,36 +675,60 @@ function Index() {
             className="flex items-center gap-2 pb-1 text-[10px] font-semibold"
           >
             {showAllCategories ? "Show Fewer Categories" : "Explore All Categories"}
-            <ArrowRight className={`size-3.5 transition-transform ${showAllCategories ? "rotate-90" : ""}`} />
+            <ArrowRight
+              className={`size-3.5 transition-transform ${showAllCategories ? "rotate-90" : ""}`}
+            />
           </button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-2.5">
-          {allCategories.map((category) => (
-            <Link
-              key={category.name}
-              to="/shop"
-              search={{ category: category.name }}
-              className="group text-left"
-            >
+          {allCategories.map((category) => {
+            const tile = (
               <div className="relative aspect-[1/1.08] overflow-hidden rounded-xl bg-[#ebe8e1]">
-                <img
-                  src={category.image}
-                  alt={category.name}
-                  className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  loading="lazy"
-                  decoding="async"
-                />
+                {category.image && (
+                  <img
+                    src={category.image}
+                    alt={category.name}
+                    className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white sm:bottom-4 sm:left-4">
                   <span className="font-serif text-xl sm:text-2xl">{category.name}</span>
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </div>
-            </Link>
-          ))}
+            );
+            return category.id ? (
+              <Link
+                key={category.id}
+                to="/shop"
+                search={{ category: category.id }}
+                className="group text-left"
+              >
+                {tile}
+              </Link>
+            ) : (
+              <button
+                key={category.name}
+                className="group text-left"
+                onClick={() => {
+                  setQuery("");
+                  setMaxPrice(10000);
+                  setActiveCategory(category.name);
+                  document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                {tile}
+              </button>
+            );
+          })}
         </div>
         {categoriesLoading && (
-          <p className="mt-3 text-xs text-[#77736a]" role="status">Loading all categories…</p>
+          <p className="mt-3 text-xs text-[#77736a]" role="status">
+            Loading all categories…
+          </p>
         )}
       </section>
 
@@ -741,7 +765,7 @@ function Index() {
                   src={product.image}
                   alt={product.name}
                   loading="lazy"
-                  className="aspect-[1.25/1] size-full object-cover transition-transform duration-500 hover:scale-105"
+                  className="aspect-[1.25/1] size-full object-contain transition-transform duration-500 hover:scale-105"
                 />
               </button>
             ))}
@@ -789,7 +813,7 @@ function Index() {
                   <ChevronDown className="size-3.5" />
                 </div>
                 <div className="space-y-2.5">
-                  {["All", "Women", "Men", "Footwear", "Bags", "Jewellery"].map((item) => (
+                  {filters.map((item) => (
                     <label
                       key={item}
                       className="flex cursor-pointer items-center gap-2.5 text-[11px]"
@@ -860,7 +884,7 @@ function Index() {
                               src={product.image}
                               alt={product.name}
                               loading="lazy"
-                              className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
+                              className="size-full object-contain transition-transform duration-700 group-hover:scale-[1.035]"
                             />
                           </button>
                           {product.badge && (
@@ -1059,7 +1083,10 @@ function Index() {
           </div>
         </div>
         <div className="mx-auto mt-8 max-w-[1300px] border-t border-white/15 pt-5 text-[9px] text-white/45">
-          <nav aria-label="Store policies" className="mb-4 flex flex-wrap gap-x-5 gap-y-3 text-[10px] text-white/65">
+          <nav
+            aria-label="Store policies"
+            className="mb-4 flex flex-wrap gap-x-5 gap-y-3 text-[10px] text-white/65"
+          >
             {policyLinks.map((item) => (
               <Link key={item.to} to={item.to} className="hover:text-white hover:underline">
                 {item.title}
@@ -1109,7 +1136,7 @@ function Index() {
                             <img
                               src={product.image}
                               alt={product.name}
-                              className="h-32 w-24 object-cover"
+                              className="h-32 w-24 object-contain"
                             />
                             <div className="flex min-w-0 flex-1 flex-col">
                               <p className="text-[9px] font-semibold tracking-[0.12em] text-[#77736a]">
@@ -1198,7 +1225,7 @@ function Index() {
                             <img
                               src={product.image}
                               alt={product.name}
-                              className="h-32 w-24 object-cover"
+                              className="h-32 w-24 object-contain"
                             />
                           </button>
                           <div className="flex flex-1 flex-col">
@@ -1256,7 +1283,7 @@ function Index() {
             <img
               src={quickView.image}
               alt={quickView.name}
-              className="h-72 w-full object-cover sm:h-full sm:min-h-[480px]"
+              className="h-72 w-full object-contain sm:h-full sm:min-h-[480px]"
             />
             <div className="flex flex-col p-5 sm:p-8">
               <p className="text-[10px] font-semibold tracking-[0.16em] text-[#77736a]">
