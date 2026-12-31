@@ -24,6 +24,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminProductsRouteImport } from './routes/admin.products'
 import { Route as AdminVendorsRouteImport } from './routes/admin.vendors'
+import { Route as ProductProductIdRouteImport } from './routes/product.$productId'
 import { Route as VendorIndexRouteImport } from './routes/vendor.index'
 import { Route as VendorLoginRouteImport } from './routes/vendor.login'
 import { Route as VendorOrdersRouteImport } from './routes/vendor.orders'
@@ -106,6 +107,11 @@ const AdminVendorsRoute = AdminVendorsRouteImport.update({
   path: '/admin/vendors',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProductProductIdRoute = ProductProductIdRouteImport.update({
+  id: '/product/$productId',
+  path: '/product/$productId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VendorIndexRoute = VendorIndexRouteImport.update({
   id: '/vendor/',
   path: '/vendor/',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/vendors': typeof AdminVendorsRoute
+  '/product/$productId': typeof ProductProductIdRoute
   '/vendor/login': typeof VendorLoginRoute
   '/vendor/orders': typeof VendorOrdersRoute
   '/vendor/products': typeof VendorProductsRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/vendors': typeof AdminVendorsRoute
+  '/product/$productId': typeof ProductProductIdRoute
   '/vendor/login': typeof VendorLoginRoute
   '/vendor/orders': typeof VendorOrdersRoute
   '/vendor/products': typeof VendorProductsRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/vendors': typeof AdminVendorsRoute
+  '/product/$productId': typeof ProductProductIdRoute
   '/vendor/login': typeof VendorLoginRoute
   '/vendor/orders': typeof VendorOrdersRoute
   '/vendor/products': typeof VendorProductsRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/products'
     | '/admin/vendors'
+    | '/product/$productId'
     | '/vendor/login'
     | '/vendor/orders'
     | '/vendor/products'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/products'
     | '/admin/vendors'
+    | '/product/$productId'
     | '/vendor/login'
     | '/vendor/orders'
     | '/vendor/products'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/products'
     | '/admin/vendors'
+    | '/product/$productId'
     | '/vendor/login'
     | '/vendor/orders'
     | '/vendor/products'
@@ -293,6 +305,7 @@ export interface RootRouteChildren {
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminProductsRoute: typeof AdminProductsRoute
   AdminVendorsRoute: typeof AdminVendorsRoute
+  ProductProductIdRoute: typeof ProductProductIdRoute
   VendorLoginRoute: typeof VendorLoginRoute
   VendorOrdersRoute: typeof VendorOrdersRoute
   VendorProductsRoute: typeof VendorProductsRoute
@@ -410,6 +423,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminVendorsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/product/$productId': {
+      id: '/product/$productId'
+      path: '/product/$productId'
+      fullPath: '/product/$productId'
+      preLoaderRoute: typeof ProductProductIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vendor/': {
       id: '/vendor/'
       path: '/vendor'
@@ -469,6 +489,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminOrdersRoute: AdminOrdersRoute,
   AdminProductsRoute: AdminProductsRoute,
   AdminVendorsRoute: AdminVendorsRoute,
+  ProductProductIdRoute: ProductProductIdRoute,
   VendorLoginRoute: VendorLoginRoute,
   VendorOrdersRoute: VendorOrdersRoute,
   VendorProductsRoute: VendorProductsRoute,

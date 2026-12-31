@@ -65,6 +65,12 @@ export function LoginPortal({ role }: { role: PortalRole }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  function postLoginDestination() {
+    if (role !== "customer") return info.destination;
+    const requested = new URLSearchParams(window.location.search).get("redirect");
+    return requested?.startsWith("/") && !requested.startsWith("//") ? requested : info.destination;
+  }
+
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("mode") === "update") setMode("update");
   }, []);
@@ -106,7 +112,7 @@ export function LoginPortal({ role }: { role: PortalRole }) {
           options: { data: { full_name: name } },
         });
         if (signUpError) throw signUpError;
-        if (data.session) window.location.assign(info.destination);
+        if (data.session) window.location.assign(postLoginDestination());
         else setMessage("Check your inbox to verify your email, then sign in.");
         return;
       }
@@ -120,16 +126,17 @@ export function LoginPortal({ role }: { role: PortalRole }) {
             panel: role === "admin" ? "admin" : role === "vendor" ? "vendor" : "website",
           }),
         });
-        const allowedRole = role === "admin"
-          ? session.user.role === "super_admin" || session.user.role === "admin"
-          : role === "vendor"
-            ? session.user.role === "vendor"
-            : session.user.role === "customer";
+        const allowedRole =
+          role === "admin"
+            ? session.user.role === "super_admin" || session.user.role === "admin"
+            : role === "vendor"
+              ? session.user.role === "vendor"
+              : session.user.role === "customer";
         if (!allowedRole) {
           throw new Error(`This account does not have ${role} access.`);
         }
         setApiAuthSession(session);
-        window.location.assign(info.destination);
+        window.location.assign(postLoginDestination());
         return;
       }
 
@@ -174,7 +181,7 @@ export function LoginPortal({ role }: { role: PortalRole }) {
           }
         }
       }
-      window.location.assign(info.destination);
+      window.location.assign(postLoginDestination());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign in failed. Please try again.");
     } finally {

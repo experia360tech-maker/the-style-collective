@@ -5,6 +5,7 @@ import { Search, ShoppingBag } from "lucide-react";
 import { BrandLogo } from "@/components/marketplace/brand-logo";
 import { Notice, primaryButton } from "@/components/marketplace/portal-ui";
 import { apiRequest } from "@/lib/api-client";
+import { getApiAuthSession } from "@/lib/api-auth";
 import { fetchCatalogCategories, fetchCatalogProducts } from "@/lib/catalog-api";
 import type { CatalogCategory } from "@/lib/catalog-api";
 
@@ -107,6 +108,11 @@ function ApiShop() {
   const lastPage = Math.max(1, productQuery.data?.lastPage ?? 1);
 
   async function addToCart(productId: string, variantId?: string) {
+    if (!getApiAuthSession()) {
+      const returnTo = `/product/${encodeURIComponent(productId)}?add_to_bag=1`;
+      window.location.assign(`/auth?redirect=${encodeURIComponent(returnTo)}`);
+      return;
+    }
     setBusyProduct(productId);
     setNotice(null);
     try {
@@ -116,6 +122,11 @@ function ApiShop() {
       });
       setNotice({ kind: "success", text: "Product added to your bag." });
     } catch (cause) {
+      if (cause instanceof Error && "status" in cause && cause.status === 401) {
+        const returnTo = `/product/${encodeURIComponent(productId)}?add_to_bag=1`;
+        window.location.assign(`/auth?redirect=${encodeURIComponent(returnTo)}`);
+        return;
+      }
       setNotice({
         kind: "error",
         text: cause instanceof Error ? cause.message : "Could not add this product.",
@@ -291,7 +302,12 @@ function ApiShop() {
                     key={product.id}
                     className="overflow-hidden rounded-xl border border-slate-100 bg-white"
                   >
-                    <div className="relative aspect-[4/5] bg-[#eef2f7]">
+                    <Link
+                      to="/product/$productId"
+                      params={{ productId: product.id }}
+                      aria-label={`View ${product.name}`}
+                      className="relative block aspect-[4/5] bg-[#eef2f7]"
+                    >
                       {product.imageUrl && (
                         <img
                           src={product.imageUrl}
@@ -304,13 +320,19 @@ function ApiShop() {
                       <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-[10px]">
                         {inStock ? "In stock" : "Out of stock"}
                       </span>
-                    </div>
+                    </Link>
                     <div className="p-3">
                       <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                         {product.brand || product.categoryName}
                       </p>
                       <h2 className="mt-1 truncate text-sm font-medium" title={product.name}>
-                        {product.name}
+                        <Link
+                          to="/product/$productId"
+                          params={{ productId: product.id }}
+                          className="hover:underline"
+                        >
+                          {product.name}
+                        </Link>
                       </h2>
                       <p className="mt-1 text-xs">
                         {money(product.price)}

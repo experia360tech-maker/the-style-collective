@@ -381,3 +381,12 @@ export async function fetchCatalogProducts(
 
   return { data: rows, page: currentPage, perPage: resolvedPerPage, total, lastPage };
 }
+
+export async function fetchCatalogProduct(productId: string): Promise<CatalogProduct> {
+  const payload = await apiRequest<unknown>(`/api/v1/products/${encodeURIComponent(productId)}`);
+  const { rows, root } = collection(payload);
+  const rawProduct = rows[0] ?? root.data ?? root["product"] ?? payload;
+  const product = mapProduct(rawProduct);
+  if (!product) throw new Error("This product could not be found.");
+  return product;
+}
