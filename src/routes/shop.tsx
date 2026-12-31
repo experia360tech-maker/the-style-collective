@@ -6,7 +6,11 @@ import { BrandLogo } from "@/components/marketplace/brand-logo";
 import { Notice, primaryButton } from "@/components/marketplace/portal-ui";
 import { apiRequest } from "@/lib/api-client";
 import { getApiAuthSession } from "@/lib/api-auth";
-import { fetchCatalogCategories, fetchCatalogProducts } from "@/lib/catalog-api";
+import {
+  cacheCatalogProduct,
+  fetchCatalogCategories,
+  fetchCatalogProducts,
+} from "@/lib/catalog-api";
 import type { CatalogCategory } from "@/lib/catalog-api";
 
 export const Route = createFileRoute("/shop")({
@@ -306,6 +310,7 @@ function ApiShop() {
                       to="/product/$productId"
                       params={{ productId: product.slug }}
                       search={{ id: product.id }}
+                      onClick={() => cacheCatalogProduct(product)}
                       aria-label={`View ${product.name}`}
                       className="relative block aspect-[4/5] bg-[#eef2f7]"
                     >
@@ -331,6 +336,7 @@ function ApiShop() {
                           to="/product/$productId"
                           params={{ productId: product.slug }}
                           search={{ id: product.id }}
+                          onClick={() => cacheCatalogProduct(product)}
                           className="hover:underline"
                         >
                           {product.name}

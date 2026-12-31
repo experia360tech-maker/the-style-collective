@@ -6,7 +6,7 @@ import { BrandLogo } from "@/components/marketplace/brand-logo";
 import { Notice, primaryButton } from "@/components/marketplace/portal-ui";
 import { apiRequest } from "@/lib/api-client";
 import { getApiAuthSession } from "@/lib/api-auth";
-import { fetchCatalogProduct } from "@/lib/catalog-api";
+import { fetchCatalogProduct, getCachedCatalogProduct } from "@/lib/catalog-api";
 
 export const Route = createFileRoute("/product/$productId")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -32,6 +32,8 @@ function ProductDetails() {
   const productQuery = useQuery({
     queryKey: ["public", "catalog", "product", productId, id],
     queryFn: () => fetchCatalogProduct(productId, id),
+    initialData: () => getCachedCatalogProduct(productId, id),
+    staleTime: 5 * 60 * 1000,
   });
   const product = productQuery.data;
 

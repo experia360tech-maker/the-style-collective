@@ -403,3 +403,36 @@ export async function fetchCatalogProduct(
   }
   throw lastError instanceof Error ? lastError : new Error("This product could not be found.");
 }
+
+export function cacheCatalogProduct(product: CatalogProduct) {
+  if (typeof window === "undefined") return;
+  try {
+    const serialized = JSON.stringify(product);
+    window.sessionStorage.setItem(`catalog-product:${product.id}`, serialized);
+    if (product.slug) window.sessionStorage.setItem(`catalog-product:${product.slug}`, serialized);
+  } catch {
+    // The product page can still request the product from the API if storage is unavailable.
+  }
+}
+
+export function getCachedCatalogProduct(...keys: Array<string | undefined>) {
+  if (typeof window === "undefined") return undefined;
+  for (const key of keys) {
+    if (!key) continue;
+    try {
+      const raw = window.sessionStorage.getItem(`catalog-product:${key}`);
+      if (!raw) continue;
+      const product: unknown = JSON.parse(raw);
+      if (
+        isRecord(product) &&
+        typeof product.id === "string" &&
+        typeof product.name === "string" &&
+        typeof product.slug === "string"
+      )
+        return product as unknown as CatalogProduct;
+    } catch {
+      // Ignore invalid session data and continue to the next key or API lookup.
+    }
+  }
+  return undefined;
+}
