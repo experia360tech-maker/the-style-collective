@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/marketplace/brand-logo";
 import { Notice, primaryButton } from "@/components/marketplace/portal-ui";
 import { apiRequest } from "@/lib/api-client";
 import { getApiAuthSession } from "@/lib/api-auth";
+import { normalizeShopCategoryParam } from "@/lib/shop-search";
 import {
   cacheCatalogProduct,
   fetchCatalogCategories,
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/shop")({
     const page = Number(search["page"]);
     return {
       q: typeof search["q"] === "string" ? search["q"].trim() : undefined,
-      category: typeof search["category"] === "string" ? search["category"] : undefined,
+      category: normalizeShopCategoryParam(search["category"]),
       page: Number.isFinite(page) && page > 1 ? Math.floor(page) : undefined,
       sort: search["sort"] === "price-asc" ? "price-asc" : "latest",
     } as { q?: string; category?: string; page?: number; sort?: "latest" | "price-asc" };
