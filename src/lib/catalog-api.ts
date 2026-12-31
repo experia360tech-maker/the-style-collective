@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api-client";
+import { apiRequest, ApiError } from "@/lib/api-client";
 
 export type CatalogCategory = {
   id: string;
@@ -382,11 +382,24 @@ export async function fetchCatalogProducts(
   return { data: rows, page: currentPage, perPage: resolvedPerPage, total, lastPage };
 }
 
-export async function fetchCatalogProduct(productId: string): Promise<CatalogProduct> {
-  const payload = await apiRequest<unknown>(`/api/v1/products/${encodeURIComponent(productId)}`);
-  const { rows, root } = collection(payload);
-  const rawProduct = rows[0] ?? root.data ?? root["product"] ?? payload;
-  const product = mapProduct(rawProduct);
-  if (!product) throw new Error("This product could not be found.");
-  return product;
+export async function fetchCatalogProduct(
+  productKey: string,
+  fallbackId?: string,
+): Promise<CatalogProduct> {
+  const keys = [...new Set([productKey, fallbackId].filter((key): key is string => Boolean(key)))];
+  let lastError: unknown;
+  for (const key of keys) {
+    try {
+      const payload = await apiRequest<unknown>(`/api/v1/products/${encodeURIComponent(key)}`);
+      const { rows, root } = collection(payload);
+      const rawProduct = rows[0] ?? root.data ?? root["product"] ?? payload;
+      const product = mapProduct(rawProduct);
+      if (product) return product;
+      throw new Error("This product could not be found.");
+    } catch (cause) {
+      lastError = cause;
+      if (!(cause instanceof ApiError) || cause.status !== 404) throw cause;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("This product could not be found.");
 }

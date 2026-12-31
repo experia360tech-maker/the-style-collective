@@ -107,9 +107,9 @@ function ApiShop() {
   const total = productQuery.data?.total ?? 0;
   const lastPage = Math.max(1, productQuery.data?.lastPage ?? 1);
 
-  async function addToCart(productId: string, variantId?: string) {
+  async function addToCart(productId: string, variantId?: string, productSlug?: string) {
     if (!getApiAuthSession()) {
-      const returnTo = `/product/${encodeURIComponent(productId)}?add_to_bag=1`;
+      const returnTo = `/product/${encodeURIComponent(productSlug ?? productId)}?id=${encodeURIComponent(productId)}&add_to_bag=1`;
       window.location.assign(`/auth?redirect=${encodeURIComponent(returnTo)}`);
       return;
     }
@@ -123,7 +123,7 @@ function ApiShop() {
       setNotice({ kind: "success", text: "Product added to your bag." });
     } catch (cause) {
       if (cause instanceof Error && "status" in cause && cause.status === 401) {
-        const returnTo = `/product/${encodeURIComponent(productId)}?add_to_bag=1`;
+        const returnTo = `/product/${encodeURIComponent(productSlug ?? productId)}?id=${encodeURIComponent(productId)}&add_to_bag=1`;
         window.location.assign(`/auth?redirect=${encodeURIComponent(returnTo)}`);
         return;
       }
@@ -304,7 +304,8 @@ function ApiShop() {
                   >
                     <Link
                       to="/product/$productId"
-                      params={{ productId: product.id }}
+                      params={{ productId: product.slug }}
+                      search={{ id: product.id }}
                       aria-label={`View ${product.name}`}
                       className="relative block aspect-[4/5] bg-[#eef2f7]"
                     >
@@ -328,7 +329,8 @@ function ApiShop() {
                       <h2 className="mt-1 truncate text-sm font-medium" title={product.name}>
                         <Link
                           to="/product/$productId"
-                          params={{ productId: product.id }}
+                          params={{ productId: product.slug }}
+                          search={{ id: product.id }}
                           className="hover:underline"
                         >
                           {product.name}
@@ -355,7 +357,9 @@ function ApiShop() {
                       <button
                         type="button"
                         disabled={!inStock || busyProduct === product.id}
-                        onClick={() => void addToCart(product.id, availableVariant?.id)}
+                        onClick={() =>
+                          void addToCart(product.id, availableVariant?.id, product.slug)
+                        }
                         className={`${primaryButton} mt-3 w-full !py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50`}
                       >
                         <ShoppingBag className="mr-1 size-3.5" />

@@ -8,7 +8,12 @@ import { apiRequest } from "@/lib/api-client";
 import { getApiAuthSession } from "@/lib/api-auth";
 import { fetchCatalogProduct } from "@/lib/catalog-api";
 
-export const Route = createFileRoute("/product/$productId")({ component: ProductDetails });
+export const Route = createFileRoute("/product/$productId")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    id: typeof search["id"] === "string" ? search["id"] : undefined,
+  }),
+  component: ProductDetails,
+});
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -19,13 +24,14 @@ const money = (amount: number) =>
 
 function ProductDetails() {
   const { productId } = Route.useParams();
+  const { id } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const autoAddStarted = useRef(false);
   const productQuery = useQuery({
-    queryKey: ["public", "catalog", "product", productId],
-    queryFn: () => fetchCatalogProduct(productId),
+    queryKey: ["public", "catalog", "product", productId, id],
+    queryFn: () => fetchCatalogProduct(productId, id),
   });
   const product = productQuery.data;
 
@@ -51,7 +57,7 @@ function ProductDetails() {
       setNotice({ kind: "success", text: "Product added to your bag." });
     } catch (cause) {
       if (cause instanceof Error && "status" in cause && cause.status === 401) {
-        const returnTo = `/product/${encodeURIComponent(product.id)}?add_to_bag=1`;
+        const returnTo = `/product/${encodeURIComponent(product.slug)}?id=${encodeURIComponent(product.id)}&add_to_bag=1`;
         window.location.assign(`/auth?redirect=${encodeURIComponent(returnTo)}`);
         return;
       }
@@ -73,7 +79,12 @@ function ProductDetails() {
     )
       return;
     autoAddStarted.current = true;
-    void navigate({ to: "/product/$productId", params: { productId }, replace: true });
+    void navigate({
+      to: "/product/$productId",
+      params: { productId },
+      search: { id: undefined },
+      replace: true,
+    });
     void addToBag();
   }, [addToBag, navigate, product, productId]);
 
