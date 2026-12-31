@@ -64,6 +64,10 @@ type JsonRecord = Record<string, unknown> & {
   name?: unknown;
   title?: unknown;
   image_url?: unknown;
+  image_path?: unknown;
+  thumbnail?: unknown;
+  icon?: unknown;
+  icon_url?: unknown;
   image?: unknown;
   thumbnail_url?: unknown;
   parent_id?: unknown;
@@ -130,6 +134,22 @@ function stringValue(value: unknown, fallback = ""): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : fallback;
 }
 
+function imageValue(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (!isRecord(value)) continue;
+    const nested =
+      value.url ??
+      value.image_url ??
+      value.image_path ??
+      value.path ??
+      value.original_url ??
+      value.thumbnail_url;
+    if (typeof nested === "string" && nested.trim()) return nested.trim();
+  }
+  return null;
+}
+
 function numberValue(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim()) {
@@ -173,7 +193,15 @@ function mapCategory(
   const id = stringValue(raw.id);
   const name = stringValue(raw.name ?? raw.title);
   if (!id || !name) return null;
-  const image = stringValue(raw.image_url ?? raw.image ?? raw.thumbnail_url);
+  const image = imageValue(
+    raw.image_url,
+    raw.image_path,
+    raw.image,
+    raw.thumbnail_url,
+    raw.thumbnail,
+    raw.icon_url,
+    raw.icon,
+  );
   const parentId =
     raw.parent_id === null || raw.parent_id === undefined
       ? inheritedParentId
@@ -186,7 +214,7 @@ function mapCategory(
     name,
     slug: stringValue(raw.slug, id),
     parentId,
-    imageUrl: image || null,
+    imageUrl: image,
     children,
   };
 }

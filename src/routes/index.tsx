@@ -124,14 +124,17 @@ function Index() {
   const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
   const allCategories = useMemo(() => {
     const visible = showAllCategories ? flattenCategories(categories) : categories;
-    return visible.map((category): CategoryCard => ({
-      id: category.id,
-      name: category.name,
-      image:
-        category.imageUrl ??
-        products.find((product) => product.categoryId === category.id)?.image ??
-        "",
-    }));
+    return visible.map((category): CategoryCard => {
+      const categoryIds = new Set([category.id, ...category.children.map((child) => child.id)]);
+      return {
+        id: category.id,
+        name: category.name,
+        image:
+          category.imageUrl ??
+          products.find((product) => categoryIds.has(product.categoryId))?.image ??
+          "",
+      };
+    });
   }, [categories, products, showAllCategories]);
 
   useEffect(() => {
